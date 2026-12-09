@@ -2470,6 +2470,19 @@ var RSY86=0;function roleSyncAll(){if(!can('roles'))return;
  Object.values(C.players).forEach(p=>{if(p&&p.id&&rkOf(p.id)=='jc'&&((p.role||'')==''||p.role=='j'))put('players',p.id,{...p,role:'jc'})})}
 var _r86=render;render=function(){_r86();if(RSY86)return;RSY86=1;try{roleSyncAll()}catch(e){}RSY86=0};
 VERS.unshift(['8.6','Rôles : synchronisation pour tous les profils',['Le rôle de club affiché (profil, Mes informations › Club, fiche du membre, liste des membres) suit toujours le niveau du joueur dans l’appli : Joueur / Coach s’affiche Joueur-coach, Joueur s’affiche Joueur, pour tous les joueurs et sans attendre qu’on rouvre la fiche. Les autres appareils se mettent à jour dès que la base change.','Fiche du membre : choisir Joueur-coach ou Joueur change aussi le niveau dans l’appli si on a le droit « Rôles » ; sans ce droit, le rôle de club reste aligné sur le niveau actuel. Un joueur Admin ou Super Admin n’est jamais rétrogradé par ce choix.','Les anciens joueurs déjà passés en Joueur / Coach mais restés « Joueur » côté club sont corrigés automatiquement quand un Super Admin ouvre l’appli.']]);
+/* ===== v8.7 : Convocations, Composition, Collectes déplacées d'Options vers Admin ===== */
+var _op87=optPage;optPage=function(){const h=_op87();if(lvl()<2)return h;
+ const r=h.replace(/<div class="c h"[^>]*onclick="T='(?:cv|cp|co)';render\(\);scrollTo\(0,0\)"><b>[^<]*<\/b><span class="mu">›<\/span><\/div>/g,'');
+ return r.indexOf('<div class="c h"')<0?r+'<div class="c h" style="display:none"></div>':r};
+var _ap87=admPage;admPage=function(){let h=_ap87();if(lvl()<2)return h;
+ const go=t=>`T='${t}';render();scrollTo(0,0)`,nts=prow('⭐','Vote et notes',go('nts')),bv=prow('🍺','Buvette',go('bv'));
+ if(h.indexOf(nts)>=0)h=h.replace(nts,()=>nts+prow('✉️','Convocations',go('cv'))+prow('📋','Composition',go('cp')));
+ if(h.indexOf(bv)>=0)h=h.replace(bv,()=>prow('💶','Collectes et dépenses',go('co'))+bv);
+ return h};
+var _r87=render;render=function(){_r87();if(lvl()>=2&&['cv','cp','co'].includes(T)){const n=document.getElementById('nav');
+ if(n){n.querySelectorAll('button').forEach(x=>{const k=((x.getAttribute('onclick')||'').match(/T='(\w+)'/)||[])[1];if(k=='opt')x.classList.remove('on')});const a=document.getElementById('navadm');if(a)a.classList.add('on')}
+ document.querySelectorAll('button').forEach(x=>{if(x.textContent.trim()=='← Options'){x.textContent='← Admin';x.setAttribute('onclick',"T='adm';render()")}})}};
+VERS.unshift(['8.7','Convocations, Composition et Collectes déplacées dans Admin',['Admin › Matchs : nouveaux accès « Convocations » et « Composition » (sous Vote et notes). Admin › Finances : « Collectes et dépenses » (au-dessus de la Buvette).','Options : ces trois liens n’y sont plus pour les personnes qui ont accès à l’Admin. Ceux qui n’ont pas l’Admin (joueurs, Joueur / Coach) les gardent dans Options.','Depuis ces pages, le bouton retour ramène à Admin et l’onglet Admin reste en surbrillance en bas.']]);
 </script>
 </body>
 </html>
