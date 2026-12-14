@@ -2793,7 +2793,7 @@ ANI.tn=[['Confettis dorés','fall',20,(i,b)=>hfI(b,'width:5px;height:9px;border-
 hkOf=function(m){return(m&&m.mode=='t'&&!isNoM(m))?'tn':(holKind({...m,ex:0})||'pm')};
 {const _ht=holTile;holTile=function(m){let h=_ht(m);if(!m||m.mode!='t'||isNoM(m))return h;
  const nm=String(m.opp||'').trim().replace(/[<>&"]/g,'')||'Tournoi',sub=['Tournoi',(m.city||'').trim().replace(/[<>&"]/g,''),(typeof played=='function'&&played(m)&&m.us!=null&&m.them!=null)?m.us+'–'+m.them:''].filter(Boolean).join(' · ');
- return h.replace('font-size:1.2rem','font-size:'+(nm.length>26?'.95':nm.length>18?'1.05':'1.2')+'rem').replace(/aria-label="[^"]*"/,'aria-label="'+nm+'"').replace('>Tournoi</b>','>'+nm+'</b>').replace(/(<span style="font-size:\.84rem[^>]*>)Tournoi<\/span>/,'$1'+sub+'</span>')}}
+ return h.replace('font-size:1.2rem','font-size:'+(nm.length>26?'.95':nm.length>18?'1.05':'1.2')+'rem').replace(/aria-label="[^"]*"/,'aria-label="'+nm+'"').replace('>Tournoi</b>','>'+nm+'</b>').replace(/<span style="font-size:\.84rem[^>]*>Tournoi<\/span>/,'')}}
 {const _nw=noWide;noWide=function(m){return(m&&m.mode=='t'&&!isNoM(m))?holTile(m):_nw(m)}}
 function tnField(t){return '<div class="mf"><label>Aperçu de la tuile</label><div id="evautop" style="position:relative;aspect-ratio:300/80;border-radius:12px;overflow:hidden">'+holTile(t)+'</div><div id="evvpick">'+evvBlock(t)+'</div></div>'}
 {const _mr=mrow;mrow=function(m){if(!m||m.mode!='t'||isNoM(m))return _mr(m);
@@ -2812,6 +2812,7 @@ VERS.unshift(['10.7','Tournoi : tuile complète avec animation',['Dans l’ongle
 hfI=function(b,css,cls){css=css.replace(/url\("([^"]*)"\)/g,function(_,u){return "url('"+u.replace(/'/g,'%27')+"')"});return '<i'+(cls?' class="'+cls+'"':'')+' style="'+b+css+'"></i>'};
 VERS.unshift(['10.8','Tournoi : vraies images',['Les 5 animations du tournoi sont maintenant de vraies petites images qui tombent sur la tuile : coupes à gagner, médailles, ballons de foot, sifflets d’arbitre et podiums. Les anciens choix (confettis, étoiles, fanions) sont remplacés.']]);
 VERS.unshift(['10.9','Tournoi : fond vert et nom du tournoi',['La tuile Tournoi passe sur un fond vert. Quand on choisit le type « Tournoi », le champ devient « Nom du tournoi (affiché sur la tuile) » (plus de liste d’équipes), et un message « Nom du tournoi ? » s’affiche s’il est vide.']]);
+VERS.unshift(['11.0','Tournoi : seulement le nom',['La tuile Tournoi n’affiche plus que le nom du tournoi, sans la ligne du dessous (« Tournoi · ville · score »).']]);
 </script>
 </body>
 </html>
