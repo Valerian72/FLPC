@@ -2670,6 +2670,119 @@ VERS.unshift(['9.6','Image choisie et cadrée soi-même pour Autre événement /
 VERS.unshift(['9.5','Détail de l’événement, image pleine tuile',['Création / modification : quand le Type est « Autre événement », un champ « Détail de l’événement » apparaît sous le Type. Il s’affiche en gros, centré, dans la tuile de l’onglet Matchs, la carte « Prochain match » de l’Accueil et la fiche du match.','Fêtes, « Pas de match » et « Exempt » : l’image remplit maintenant toute la tuile, sauf la date qui reste à gauche (onglet Matchs et carte « Prochain match » de l’Accueil). « Pas de match » reste « Pas de match ».']]);
 VERS.unshift(['9.4','Logo de l’équipe pour « Autre événement » et les autres événements sans match',['Quand le type est « Autre événement » (ou Tournoi, etc.) et que le nom saisi correspond à une équipe adverse connue, son logo s’affiche maintenant à la place de l’icône 📅 : tuile Matchs, carte « Prochain match » et « Dernier résultat » de l’Accueil, et fiche du match.','Si le nom ne correspond à aucune équipe (ex. « Soirée du club »), l’icône du type reste affichée comme avant. « Pas de match » et « Exempt » ne changent pas.']]);
 VERS.unshift(['9.3','Pas de match / Exempt : tuile compacte, date à gauche ; logo du Hand',['Onglet Matchs : pour « Pas de match », jour férié et « Exempt », la date est maintenant à gauche comme sur les autres tuiles, et l’image est réduite (plus de bannière pleine largeur, plus d’image étirée). Les équipes ne sont plus affichées.','Accueil : sur la carte « Prochain match », « Pas de match » et « Exempt » n’affichent plus les équipes, seulement la même image réduite sous la date.','Logos : si une équipe existe en double (ex. deux « Hand »), c’est maintenant le logo enregistré en dernier qui s’affiche, et un nouvel enregistrement met à jour les doublons. Pour le Hand : ouvrir l’équipe dans Admin › Équipes adverses, choisir le logo puis Enregistrer une fois.']]);
+/* ===== v10.1 : jours fériés « Pas de match » sans image : nom de la fête, petite phrase, animation légère ===== */
+(function(){const st=document.createElement('style');
+st.textContent='@keyframes hfFall{0%{transform:translate3d(0,-24px,0) rotate(0);opacity:0}12%{opacity:.95}88%{opacity:.95}100%{transform:translate3d(var(--dx,8px),125px,0) rotate(var(--rt,160deg));opacity:0}}'
++'@keyframes hfRise{0%{transform:translate3d(0,125px,0) rotate(-8deg);opacity:0}12%{opacity:.95}88%{opacity:.95}100%{transform:translate3d(var(--dx,8px),-34px,0) rotate(8deg);opacity:0}}'
++'.hf{position:absolute;inset:0;overflow:hidden;pointer-events:none}.hf i{position:absolute;top:0;display:block;font-style:normal;line-height:1;animation-timing-function:linear;animation-iteration-count:infinite;will-change:transform}'
++'.hf-fall i{animation-name:hfFall}.hf-rise i{animation-name:hfRise}'
++'.hf i.hb,.hf i.he,.hf i.hp{border-radius:50% 50% 50% 50%/58% 58% 42% 42%}'
++'.hf i.hb::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:11px;background:rgba(255,255,255,.65)}'
++'.hf i.hp{border-radius:50%}.hf i.hp::before{content:"";position:absolute;left:50%;top:-3px;width:3px;height:4px;margin-left:-1px;background:#2e7d32;border-radius:1px}'
++'@keyframes hfBurst{0%{transform:scale(.05);opacity:0}10%{opacity:1}70%{transform:scale(1);opacity:.9}100%{transform:scale(1.2);opacity:0}}.hf i.fw{width:3px;height:3px;border-radius:50%;animation:hfBurst 2.6s ease-out infinite}'
++'@media (prefers-reduced-motion:reduce){.hf i{animation:none!important;opacity:.45}}';
+document.head.appendChild(st)})();
+const HOLT={
+ noel:{t:'Noël',p:'Joyeux Noël !',bg:'linear-gradient(135deg,#17335a,#2f6fa8)',dir:'fall',n:18},
+ nan:{t:'Jour de l’an',p:'Bonne année !',bg:'linear-gradient(135deg,#1e1b4b,#7c3aed)',dir:'burst',n:7},
+ paques:{t:'Pâques',p:'Joyeuses Pâques !',bg:'linear-gradient(135deg,#db2777,#f59e0b)',dir:'fall',n:12},
+ hallo:{t:'Halloween',p:'Joyeux Halloween !',bg:'linear-gradient(135deg,#1f1235,#c2410c)',dir:'fall',n:11},
+ valentin:{t:'Saint-Valentin',p:'Joyeuse Saint-Valentin !',bg:'linear-gradient(135deg,#9d174d,#f43f5e)',dir:'rise',n:14},
+ pm:{t:'Pas de match',p:'Bon repos !',bg:'linear-gradient(135deg,#334155,#64748b)',dir:'rise',n:9},
+ ex:{t:'Exempt',p:'Championnat',bg:'linear-gradient(135deg,#0f4c4c,#2f8f83)',dir:'rise',n:12},
+ juillet:{t:'Fête nationale',p:'Bonne fête nationale !',bg:'linear-gradient(100deg,#1d4ed8 0%,#2f5fd8 55%,#d62839 100%)',dir:'fall',n:16}};
+function holPart(k,i,n){const h=HOLT[k],dur=(4.2+(i*7%5)*.7),dl=-(((i*53)%100)/100*dur).toFixed(2),lf=((i*100/n)+(i*13%7)-2).toFixed(1),sg=i%2?1:-1,
+ pal=['#ef4444','#3b82f6','#22c55e','#facc15','#ec4899','#a78bfa'],pe=['#fda4af','#93c5fd','#fde68a','#86efac','#c4b5fd'],
+ sz=9+(i%4)*3,base='left:'+Math.max(0,Math.min(96,lf))+'%;animation-duration:'+dur.toFixed(2)+'s;animation-delay:'+dl+'s;--dx:'+(sg*(6+i%5*3))+'px;--rt:'+(sg*(120+i%4*40))+'deg;';
+ if(k=='noel')return '<i style="'+base+'font-size:'+sz+'px;color:#fff;text-shadow:0 0 4px rgba(147,197,253,.9)">'+(i%3?'❄':'❅')+'</i>';
+ if(k=='nan'){const cs=['#fde047','#f472b6','#67e8f9','#ffffff','#86efac','#fdba74','#c4b5fd'],c=cs[i%cs.length],pos=[[12,28],[30,62],[48,24],[66,66],[84,30],[93,60],[58,45]][i%7];let sh=[];for(let r=0;r<2;r++)for(let a=0;a<12;a++){const an=a*Math.PI/6+(r?Math.PI/12:0),d=r?24:13;sh.push((Math.cos(an)*d).toFixed(1)+'px '+(Math.sin(an)*d).toFixed(1)+'px 0 '+(r?0:.5)+'px '+c)}
+  return '<i class="fw" style="left:'+pos[0]+'%;top:'+pos[1]+'%;background:'+c+';box-shadow:'+sh.join(',')+';animation-duration:'+(2.4+(i%3)*.4).toFixed(1)+'s;animation-delay:-'+((i*0.55)%2.6).toFixed(2)+'s"></i>'}
+ if(k=='paques'){const w=8+(i%3)*2;return '<i class="he" style="'+base+'width:'+w+'px;height:'+Math.round(w*1.3)+'px;background:linear-gradient(transparent 38%,rgba(255,255,255,.85) 38% 54%,transparent 54%),'+pe[i%pe.length]+'"></i>'}
+ if(k=='hallo'){const w=10+(i%3)*2;return '<i class="hp" style="'+base+'width:'+w+'px;height:'+Math.round(w*.88)+'px;background:radial-gradient(circle at 35% 30%,#ffcc80,#ef6c00 70%)"></i>'}
+ if(k=='pm')return '<i style="'+base+'font-size:'+(10+(i%3)*4)+'px;font-weight:800;font-family:Arial,sans-serif;color:rgba(255,255,255,.8)">z</i>';
+ if(k=='ex')return '<i style="'+base+'width:'+(4+i%3*2)+'px;height:'+(4+i%3*2)+'px;border-radius:50%;background:'+(i%2?'#fde047':'#fff7c2')+';box-shadow:0 0 6px rgba(253,224,71,.8)"></i>';
+ if(k=='valentin')return '<i style="'+base+'font-size:'+sz+'px;color:'+(i%2?'#fecdd3':'#fff')+';text-shadow:0 0 5px rgba(255,255,255,.4)">♥</i>';
+ return '<i style="'+base+'font-size:'+sz+'px;color:'+['#fff','#fca5a5','#bfdbfe'][i%3]+'">★</i>'}
+function holTile(m){const k=m.ex?'ex':(holKind(m)||'pm'),h=HOLT[k];let t=h.t,pp=h.p;if(k=='pm'&&(m.rem||'').trim())pp=(m.rem||'').trim().replace(/[<>&"]/g,'');if(k=='nan'&&(m.date||'').slice(5)=='12-31')t='Saint-Sylvestre';
+ let ps='';for(let i=0;i<h.n;i++)ps+=holPart(k,i,h.n);
+ return '<div data-h="1" style="position:absolute;inset:0;overflow:hidden;background:'+h.bg+'" role="img" aria-label="'+t+', '+pp+'"><div class="hf hf-'+h.dir+'">'+ps+'</div>'
+ +'<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:6px 10px;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.5)"><b style="font-size:1.2rem;line-height:1.15;font-weight:800;overflow-wrap:anywhere">'+t+'</b><span style="font-size:.84rem;line-height:1.2;margin-top:3px;overflow-wrap:anywhere">'+pp+'</span></div></div>'}
+var _noW101=noWide;noWide=function(m){return isNoM(m)?holTile(m):_noW101(m)};
+var _imgF101=imgField;imgField=function(t){if(isNoM(t))return '<div class="mf"><label>Aperçu de la tuile</label><div id="evautop" style="position:relative;aspect-ratio:300/80;border-radius:12px;overflow:hidden">'+holTile(t)+'</div><div class="mu" style="font-size:.76rem;margin-top:6px">Le titre, une petite phrase et une animation s’affichent automatiquement (pas d’image à choisir).</div></div>';return _imgF101(t)};
+VERS.unshift(['10.1','Jours fériés : plus d’image, juste le nom de la fête et une animation',['« Pas de match » sur un jour férié (Noël, Jour de l’an, Pâques, Halloween, Saint-Valentin, Fête nationale) : toutes les illustrations sont supprimées. La tuile affiche seulement le nom de la fête et une petite phrase (« Joyeux Noël ! », « Bonne année ! »…), sur un fond de couleur.','Une animation légère tourne sur la tuile : flocons qui tombent pour Noël, ballons qui montent pour le Jour de l’an, œufs pour Pâques, citrouilles pour Halloween, cœurs pour la Saint-Valentin, étoiles pour la Fête nationale. Elle est coupée si le téléphone est réglé sur « réduire les animations ».','Valable sur l’onglet Matchs, la carte « Prochain match » de l’Accueil et l’aperçu du formulaire (le choix d’image et de style n’y est plus proposé). « Pas de match » hors fête et « Exempt » ne changent pas.']]);
+VERS.unshift(['10.2','« Pas de match » et « Exempt » sans image',['« Pas de match » hors fête et « Exempt (championnat) » n’ont plus d’illustration ni d’image : juste le titre, une petite phrase et une animation légère (petits « z » qui montent pour « Pas de match », étincelles dorées pour « Exempt »). Pour « Pas de match », la remarque saisie (vacances, journée…) remplace la phrase « Bon repos ! ».','Le choix d’image, de style et le zoom d’illustration disparaissent du formulaire pour ces deux types.']]);
+VERS.unshift(['10.3','Jour de l’an : feux d’artifice',['La tuile du Jour de l’an (et du 31 décembre) affiche maintenant des feux d’artifice colorés qui éclatent, à la place des ballons.']]);
+/* ===== v10.4 : 5 animations au choix par thème (fêtes, Pas de match, Exempt) ===== */
+(function(){const st=document.createElement('style');
+st.textContent='.hf i.hbl::before{content:"";position:absolute;left:50%;top:-3px;width:4px;height:3px;margin-left:-2px;background:#facc15;border-radius:1px}'
++'.hf i.hc{border-radius:50%}.hf i.hc::before{content:"";position:absolute;left:68%;top:30%;width:2px;height:2px;border-radius:50%;background:#222}.hf i.hc::after{content:"";position:absolute;right:-3px;top:42%;width:4px;height:3px;background:#fb923c;clip-path:polygon(0 0,100% 50%,0 100%)}'
++'.hf i.hbe{border-radius:50% 50% 12% 12%/70% 70% 12% 12%}.hf i.hbe::after{content:"";position:absolute;left:50%;bottom:-3px;width:3px;height:3px;margin-left:-1.5px;border-radius:50%;background:#b45309}'
++'.hf i.hg{border-radius:50% 50% 4% 4%/60% 60% 4% 4%}'
++'.hf i.hs{border-radius:50%}.hf i.hs::before{content:"";position:absolute;left:50%;bottom:100%;width:1px;height:140px;background:rgba(255,255,255,.55)}'
++'.hf i.hbu{border-radius:50%}';
+document.head.appendChild(st)})();
+function hfBase(i,n){const dur=4.2+(i*7%5)*.7,dl=(-(((i*53)%100)/100*dur)).toFixed(2),lf=Math.max(0,Math.min(96,(i*100/n)+(i*13%7)-2)).toFixed(1),sg=i%2?1:-1;
+ return 'left:'+lf+'%;animation-duration:'+dur.toFixed(2)+'s;animation-delay:'+dl+'s;--dx:'+(sg*(6+i%5*3))+'px;--rt:'+(sg*(120+i%4*40))+'deg;'}
+function hfI(b,css,cls){return '<i'+(cls?' class="'+cls+'"':'')+' style="'+b+css+'"></i>'}
+function hfG(b,g,col,extra){return '<i style="'+b+'font-size:'+(extra&&extra.s||0)+'px;color:'+col+';'+(extra&&extra.x||'')+'">'+g+'</i>'}
+function hfFw(i,cs,n){const c=cs[i%cs.length],pos=[[12,28],[30,62],[48,24],[66,66],[84,30],[93,60],[58,45]][i%7];let sh=[];for(let r=0;r<2;r++)for(let a=0;a<12;a++){const an=a*Math.PI/6+(r?Math.PI/12:0),d=r?24:13;sh.push((Math.cos(an)*d).toFixed(1)+'px '+(Math.sin(an)*d).toFixed(1)+'px 0 '+(r?0:.5)+'px '+c)}
+ return '<i class="fw" style="left:'+pos[0]+'%;top:'+pos[1]+'%;background:'+c+';box-shadow:'+sh.join(',')+';animation-duration:'+(2.4+(i%3)*.4).toFixed(1)+'s;animation-delay:-'+((i*0.55)%2.6).toFixed(2)+'s"></i>'}
+const PAL=['#ef4444','#3b82f6','#22c55e','#facc15','#ec4899','#a78bfa'],GOLD=['#fde047','#fff7c2','#fbbf24'],TRI=['#1d4ed8','#ffffff','#dc2626'];
+const BATSVG='url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 12\'%3E%3Cpath fill=\'%23ddd6fe\' d=\'M12 3c-1-2-3-3-6-2 1 1 1 2 0 3-2 0-4-1-6-1 2 2 3 5 6 5 2 0 3 0 4 1l2 3 2-3c1-1 2-1 4-1 3 0 4-3 6-5-2 0-4 1-6 1-1-1-1-2 0-3-3-1-5 0-6 2z\'/%3E%3C/svg%3E")';
+const ANI={
+ noel:[['Flocons','fall',18,(i,b)=>hfG(b,i%3?'❄':'❅','#fff',{s:9+(i%4)*3,x:'text-shadow:0 0 4px rgba(147,197,253,.9)'})],
+  ['Boules de Noël','fall',12,(i,b)=>{const w=10+(i%3)*3;return hfI(b,'width:'+w+'px;height:'+w+'px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.7),transparent 42%),'+['#ef4444','#3b82f6','#facc15','#22c55e'][i%4],'hbl')}],
+  ['Cadeaux','fall',11,(i,b)=>{const w=11+(i%3)*2,c=['#ef4444','#22c55e','#3b82f6','#a855f7'][i%4];return hfI(b,'width:'+w+'px;height:'+w+'px;border-radius:2px;background:linear-gradient(90deg,transparent 42%,#facc15 42% 58%,transparent 58%),linear-gradient(transparent 42%,#facc15 42% 58%,transparent 58%),'+c)}],
+  ['Étoiles dorées','fall',13,(i,b)=>hfG(b,'★','#fde047',{s:9+(i%4)*3,x:'text-shadow:0 0 5px rgba(253,224,71,.8)'})],
+  ['Sapins','fall',11,(i,b)=>{const w=10+(i%3)*3;return hfI(b,'width:'+w+'px;height:'+Math.round(w*1.15)+'px;background:'+(i%2?'#22c55e':'#16a34a')+';clip-path:polygon(50% 0,100% 100%,0 100%)')}]],
+ nan:[['Feux d’artifice','burst',7,(i,b,n)=>hfFw(i,['#fde047','#f472b6','#67e8f9','#ffffff','#86efac','#fdba74','#c4b5fd'])],
+  ['Ballons','rise',11,(i,b)=>{const w=11+(i%3)*2;return hfI(b,'width:'+w+'px;height:'+Math.round(w*1.25)+'px;background:'+PAL[i%6]+';box-shadow:inset -2px -2px 0 rgba(0,0,0,.15),inset 2px 2px 0 rgba(255,255,255,.35)','hb')}],
+  ['Confettis','fall',20,(i,b)=>hfI(b,'width:5px;height:9px;border-radius:1px;background:'+PAL[i%6])],
+  ['Bulles de champagne','rise',18,(i,b)=>{const w=4+(i%3)*3;return hfI(b,'width:'+w+'px;height:'+w+'px;border:1px solid rgba(253,230,138,.9);background:rgba(253,230,138,.25)','hbu')}],
+  ['Étincelles dorées','rise',16,(i,b)=>{const w=4+(i%3)*2;return hfI(b,'width:'+w+'px;height:'+w+'px;border-radius:50%;background:'+GOLD[i%3]+';box-shadow:0 0 6px rgba(253,224,71,.8)')}]],
+ paques:[['Œufs','fall',12,(i,b)=>{const w=8+(i%3)*2;return hfI(b,'width:'+w+'px;height:'+Math.round(w*1.3)+'px;background:linear-gradient(transparent 38%,rgba(255,255,255,.85) 38% 54%,transparent 54%),'+['#fda4af','#93c5fd','#fde68a','#86efac','#c4b5fd'][i%5],'he')}],
+  ['Poussins','fall',9,(i,b)=>{const w=10+(i%3)*2;return hfI(b,'width:'+w+'px;height:'+w+'px;background:radial-gradient(circle at 35% 30%,#fff7ae,#fde047 65%)','hc')}],
+  ['Fleurs','fall',13,(i,b)=>hfG(b,'✿',['#fff','#fde047','#fbcfe8'][i%3],{s:10+(i%4)*3})],
+  ['Chocolats','fall',10,(i,b)=>{const w=9+(i%3)*2;return hfI(b,'width:'+w+'px;height:'+Math.round(w*.8)+'px;border-radius:3px;background:linear-gradient(135deg,rgba(255,255,255,.3),transparent 45%),#6b3f1d')}],
+  ['Cloches','fall',9,(i,b)=>{const w=10+(i%3)*2;return hfI(b,'width:'+w+'px;height:'+Math.round(w*.9)+'px;background:radial-gradient(circle at 35% 30%,#fff3b0,#f59e0b 70%)','hbe')}]],
+ hallo:[['Citrouilles','fall',11,(i,b)=>{const w=10+(i%3)*2;return hfI(b,'width:'+w+'px;height:'+Math.round(w*.88)+'px;background:radial-gradient(circle at 35% 30%,#ffcc80,#ef6c00 70%)','hp')}],
+  ['Chauves-souris','rise',8,(i,b)=>{const w=18+(i%3)*5;return hfI(b,'width:'+w+'px;height:'+Math.round(w/2)+'px;background:'+BATSVG+' center/contain no-repeat')}],
+  ['Fantômes','rise',8,(i,b)=>{const w=11+(i%3)*3;return hfI(b,'width:'+w+'px;height:'+Math.round(w*1.15)+'px;opacity:.9;background:radial-gradient(circle at 32% 38%,#111 0 12%,transparent 13%),radial-gradient(circle at 68% 38%,#111 0 12%,transparent 13%),rgba(255,255,255,.92)','hg')}],
+  ['Araignées','fall',6,(i,b)=>{const w=6+(i%3)*2;return hfI(b,'width:'+w+'px;height:'+w+'px;background:#111;box-shadow:0 0 0 1px rgba(255,255,255,.25)','hs')}],
+  ['Bonbons','fall',11,(i,b)=>{const w=8+(i%3)*2;return hfI(b,'width:'+w+'px;height:'+w+'px;border-radius:50%;background:repeating-linear-gradient(45deg,#fff 0 3px,'+['#ef4444','#a855f7','#22c55e'][i%3]+' 3px 6px)')}]],
+ valentin:[['Cœurs','rise',14,(i,b)=>hfG(b,'♥',i%2?'#fecdd3':'#fff',{s:9+(i%4)*3,x:'text-shadow:0 0 5px rgba(255,255,255,.4)'})],
+  ['Roses','fall',11,(i,b)=>hfG(b,'❀',['#fecdd3','#fff','#fb7185'][i%3],{s:11+(i%4)*3})],
+  ['Bisous','rise',12,(i,b)=>hfG(b,'x','#fff',{s:10+(i%3)*4,x:'font-weight:800;font-family:Arial,sans-serif;font-style:italic;opacity:.9'})],
+  ['Pétales','fall',15,(i,b)=>{const w=7+(i%3)*2;return hfI(b,'width:'+w+'px;height:'+Math.round(w*1.3)+'px;border-radius:50% 0 50% 0;background:'+['#fda4af','#fb7185','#fecdd3'][i%3])}],
+  ['Étincelles','rise',14,(i,b)=>hfG(b,'✦',i%2?'#fff':'#fecdd3',{s:8+(i%4)*3,x:'text-shadow:0 0 6px rgba(255,255,255,.8)'})]],
+ juillet:[['Étoiles','fall',16,(i,b)=>hfG(b,'★',['#fff','#fca5a5','#bfdbfe'][i%3],{s:9+(i%4)*3})],
+  ['Feux d’artifice','burst',7,(i,b)=>hfFw(i,['#ffffff','#60a5fa','#f87171','#ffffff','#93c5fd','#fca5a5','#ffffff'])],
+  ['Confettis tricolores','fall',20,(i,b)=>hfI(b,'width:5px;height:9px;border-radius:1px;background:'+TRI[i%3])],
+  ['Drapeaux','fall',9,(i,b)=>{const w=13+(i%3)*2;return hfI(b,'width:'+w+'px;height:'+Math.round(w*.65)+'px;border-radius:1px;background:linear-gradient(90deg,#1d4ed8 0 33%,#fff 33% 66%,#dc2626 66%)')}],
+  ['Cocardes','fall',10,(i,b)=>{const w=9+(i%3)*2;return hfI(b,'width:'+w+'px;height:'+w+'px;border-radius:50%;background:radial-gradient(circle,#dc2626 0 22%,#fff 23% 50%,#1d4ed8 51%)')}]],
+ pm:[['Zzz','rise',9,(i,b)=>hfG(b,'z','rgba(255,255,255,.8)',{s:10+(i%3)*4,x:'font-weight:800;font-family:Arial,sans-serif'})],
+  ['Ballons de foot','rise',9,(i,b)=>{const w=10+(i%3)*3;return hfI(b,'width:'+w+'px;height:'+w+'px;border-radius:50%;border:1px solid #cbd5e1;background:radial-gradient(circle,#222 0 22%,transparent 23%),#fff')}],
+  ['Bulles','rise',14,(i,b)=>{const w=5+(i%3)*4;return hfI(b,'width:'+w+'px;height:'+w+'px;border:1px solid rgba(255,255,255,.75);background:rgba(255,255,255,.15)','hbu')}],
+  ['Étoiles','rise',12,(i,b)=>hfG(b,'✦','#fff',{s:8+(i%4)*3,x:'text-shadow:0 0 6px rgba(255,255,255,.8)'})],
+  ['Notes de musique','rise',10,(i,b)=>hfG(b,i%2?'♪':'♫','rgba(255,255,255,.85)',{s:11+(i%3)*4})]],
+ ex:[['Étincelles dorées','rise',12,(i,b)=>{const w=4+(i%3)*2;return hfI(b,'width:'+w+'px;height:'+w+'px;border-radius:50%;background:'+GOLD[i%3]+';box-shadow:0 0 6px rgba(253,224,71,.8)')}],
+  ['Étoiles','rise',12,(i,b)=>hfG(b,'★','#fde047',{s:9+(i%4)*3,x:'text-shadow:0 0 5px rgba(253,224,71,.7)'})],
+  ['Confettis dorés','fall',20,(i,b)=>hfI(b,'width:5px;height:9px;border-radius:1px;background:'+GOLD[i%3])],
+  ['Médailles','rise',9,(i,b)=>{const w=9+(i%3)*3;return hfI(b,'width:'+w+'px;height:'+w+'px;border-radius:50%;background:radial-gradient(circle,#fde047 0 35%,#b45309 36% 42%,#facc15 43%)')}],
+  ['Bulles dorées','rise',14,(i,b)=>{const w=5+(i%3)*4;return hfI(b,'width:'+w+'px;height:'+w+'px;border:1px solid rgba(253,224,71,.9);background:rgba(253,224,71,.18)','hbu')}]]};
+function hkOf(m){return holKind({...m,ex:0})||'pm'}
+holTile=function(m){const k=hkOf(m),h=HOLT[k],a=ANI[k][Math.max(0,Math.min(4,+m.an||0))];let t=h.t,pp=h.p;if(m.ex&&k!='pm')pp+=' · Exempt';if(k=='pm'&&(m.rem||'').trim())pp=(m.rem||'').trim().replace(/[<>&"]/g,'');if(m.ex&&k=='pm'){t='Exempt';pp=(m.rem||'').trim().replace(/[<>&"]/g,'')||'Championnat'}if(k=='nan'&&(m.date||'').slice(5)=='12-31')t='Saint-Sylvestre';
+ let ps='';for(let i=0;i<a[2];i++)ps+=a[3](i,hfBase(i,a[2]),a[2]);
+ return '<div data-h="1" style="position:absolute;inset:0;overflow:hidden;background:'+h.bg+'" role="img" aria-label="'+t+', '+pp+'"><div class="hf hf-'+a[1]+'">'+ps+'</div>'
+ +'<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:6px 10px;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.5)"><b style="font-size:1.2rem;line-height:1.15;font-weight:800;overflow-wrap:anywhere">'+t+'</b><span style="font-size:.84rem;line-height:1.2;margin-top:3px;overflow-wrap:anywhere">'+pp+'</span></div></div>'};
+evvBlock=function(t){const k=hkOf(t),cur=Math.max(0,Math.min(4,+t.an||0));
+ return '<div class="mu" style="font-size:.78rem;margin:10px 0 4px">Animation de la tuile (5 au choix)</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+ANI[k].map((a,i)=>'<button type="button" class="evan" onclick="pickAn('+i+')" style="padding:0;min-height:0;border:2px solid '+(cur==i?'#2f9e5e':'var(--bd)')+';border-radius:12px;overflow:hidden;background:var(--card);text-align:center"><div style="position:relative;aspect-ratio:300/80;overflow:hidden">'+holTile({...t,an:i})+'</div><div style="font-size:.74rem;padding:3px 0;font-weight:600">'+a[0]+'</div></button>').join('')+'</div>'};
+function pickAn(i){TMP.an=i;const p=document.getElementById('evautop');if(p)p.innerHTML=holTile(TMP);document.querySelectorAll('.evan').forEach((b,j)=>b.style.borderColor=j==i?'#2f9e5e':'var(--bd)')}
+imgField=function(t){if(isNoM(t))return '<div class="mf"><label>Aperçu de la tuile</label><div id="evautop" style="position:relative;aspect-ratio:300/80;border-radius:12px;overflow:hidden">'+holTile(t)+'</div><div id="evvpick">'+evvBlock(t)+'</div><div class="mu" style="font-size:.76rem;margin-top:6px">Pas d’image : le titre, la phrase et l’animation choisie s’affichent automatiquement.</div></div>';return _imgF101(t)};
+{const _sv=saveM;saveM=function(){if(typeof TMP!=='undefined'&&TMP&&!(isNoM(TMP)&&+TMP.an>0))delete TMP.an;return _sv.apply(this,arguments)}}
+VERS.unshift(['10.4','5 animations au choix par thème',['Dans la création et la modification d’un match « Pas de match » / « Exempt » / jour férié, un choix de 5 animations apparaît sous l’aperçu, chacune avec sa miniature animée.','Noël : flocons, boules de Noël, cadeaux, étoiles dorées, sapins. Jour de l’an : feux d’artifice, ballons, confettis, bulles de champagne, étincelles dorées. Pâques : œufs, poussins, fleurs, chocolats, cloches. Halloween : citrouilles, chauves-souris, fantômes, araignées, bonbons. Saint-Valentin : cœurs, roses, bisous, pétales, étincelles. Fête nationale : étoiles, feux d’artifice, confettis tricolores, drapeaux, cocardes.','« Pas de match » : zzz, ballons de foot, bulles, étoiles, notes de musique. « Exempt » : étincelles dorées, étoiles, confettis dorés, médailles, bulles dorées.','Le premier choix de chaque liste est l’animation actuelle (par défaut). La liste suit la date et la remarque : si tu changes la date vers une autre fête, les 5 choix changent.']]);
+VERS.unshift(['10.5','Exempt traité comme « Pas de match »',['Un match « Exempt (championnat) » tombant sur un jour férié prend maintenant le thème de la fête (nom, phrase, 5 animations au choix), comme « Pas de match ». La phrase indique « · Exempt » pour garder l’information. Hors fête, « Exempt » garde son titre « Exempt / Championnat » et ses animations.']]);
+VERS.unshift(['10.6','Exempt hors fête = même tuile que « Pas de match »',['« Exempt » hors jour férié utilise le même fond et les mêmes 5 animations que « Pas de match » (zzz, ballons de foot, bulles, étoiles, notes). Seul le titre change : « Exempt », avec la phrase « Championnat » (ou ta remarque si tu en as saisi une).']]);
 </script>
 </body>
 </html>
