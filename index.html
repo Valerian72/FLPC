@@ -2311,7 +2311,7 @@ function matchSheet(m){
   det=(w&&!wtxt&&open)?`<div class="cd" style="margin:0 0 12px;padding:12px;display:flex;flex-wrap:wrap;gap:6px">${[w.feel!=null?chipx('🌡️','Ressenti '+w.feel+'°'):'',w.cloud!=null?chipx('☁️',w.cloud+'%'):'',chipx('💧',w.obs?String(w.rain).replace('.',',')+' mm':(w.pop||0)+'%'),chipx('💨',w.wind+' km/h')].join('')}</div>`:'',
   tiles=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0">${terr}${meteo}</div>${det}`,
   go=href?`<a href="${href}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;border-radius:16px;background:#1fa35c;color:#fff;font-weight:700;font-size:1.05rem;text-decoration:none">${MSI.pinw}Itinéraire</a>`:'';
-  body=part+dispo+convoc+tiles+go;
+  body=part+dispo+(typeof mealCard=='function'?mealCard(m):'')+convoc+tiles+go;
  }
  return `<div class="msx">${hero}${tabBar}${body}</div>`}
 var _mp49=mpage;
@@ -2896,6 +2896,23 @@ VERS.unshift(['12.0','Tuiles de la liste : un liseret d’espace tout autour',['
    if(ch)put('matches',m.id||mid,n)})}}catch(e){}
  return r}}
 VERS.unshift(['12.1','Renommer une équipe ne fait plus perdre son logo sur les tuiles',['Quand tu renommes une équipe (nom officiel ou nom simple), les tuiles Tournoi et Handball loisir qui l’utilisaient comme « Équipe qui accueille / à droite » ou dans « Équipes participantes » suivent le nouveau nom : le logo reste affiché au lieu de retomber sur une initiale.','Les anciens filtres de l’Accueil (« À venir », « Cette semaine », liste de la saison) reconnaissent les « Pas de match » et « Exempt » par la même règle que le reste de l’appli.','Les équipes déjà renommées avant cette version ne peuvent pas être retrouvées toutes seules : rouvre la tuile concernée et choisis de nouveau l’équipe.']]);
+/* ===== v12.2 : carte « Repas après match » sous « Ma disponibilité » ===== */
+var MEO=window.MEO||{};
+function mealIds(mid){return Object.keys(C.avail||{}).filter(k=>k.indexOf(mid+'_repas_')==0)}
+function mealJoin(mid){if(!ME){toast("Connecte-toi d'abord");M='login';MD={pid:''};return render()}
+ const id=mid+'_repas_'+ME;if(C.avail[id])ask('Te désinscrire du repas après match ?',()=>{M=null;del('avail',id)});else put('avail',id,{m:mid,p:ME,s:'r'})}
+function mealCard(m){if(!m||(typeof isNoM=='function'&&isNoM(m)))return '';
+ const n=mealIds(m.id).length,on=!!(ME&&C.avail[m.id+'_repas_'+ME]),ml=(C.meals||{})['d'+m.date],lieu=(ml&&ml.note&&ml.note!='À confirmer')?ml.note:'Club-house',
+ open=!!MEO[m.id],names=mealIds(m.id).map(k=>{const a=C.avail[k]||{};return{p:a.p,n:(typeof nm=='function'?nm(a.p):'')||a.p||'?'}}).sort((x,y)=>String(x.n).localeCompare(String(y.n),'fr')),
+ chip=x=>`<span style="display:inline-flex;align-items:center;background:var(--bd);border-radius:8px;padding:5px 9px;font-size:.82rem;color:var(--tx)">${esc(x.n)}${ME&&x.p==ME?' <span class="mu" style="margin-left:5px;font-size:.74rem">(toi)</span>':''}</span>`,
+ det=open?`<div style="flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px;margin-top:2px">${names.length?names.map(chip).join(''):'<span class="mu" style="font-size:.85rem">Personne n’est encore inscrit.</span>'}</div>`:'',
+ ico='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1fa35c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v7a2 2 0 0 0 2 2v9M11 3v7a2 2 0 0 1-2 2M7 3v5M11 3v5"/><path d="M17 21V3c-2.2 1.4-3.5 4-3.5 7 0 2 .9 3 3.5 3"/></svg>';
+ return `<div class="cd" style="padding:12px;display:flex;flex-wrap:wrap;align-items:center;gap:12px"><div onclick="MEO['${m.id}']=!MEO['${m.id}'];render()" role="button" style="flex:1;min-width:0;display:flex;align-items:center;gap:12px;cursor:pointer"><span style="flex:none;width:46px;height:46px;border-radius:50%;background:rgba(31,163,92,.14);display:flex;align-items:center;justify-content:center">${ico}</span><span style="flex:1;min-width:0"><b style="display:block;font-size:.98rem;color:var(--tx)">Repas après match</b><span style="display:block;font-size:.82rem;color:var(--mu);overflow-wrap:anywhere">${n} inscrit${n>1?'s':''} · ${esc(lieu)}</span></span></div><button onclick="mealJoin('${m.id}')" style="flex:none;min-height:40px;padding:8px 16px;border-radius:14px;border:2px solid ${on?'#1fa35c':'transparent'};background:${on?'#1fa35c':'rgba(31,163,92,.14)'};color:${on?'#fff':'#1fa35c'};font-weight:700;font-size:.9rem;white-space:nowrap">${on?'Inscrit ✓':'Je participe'}</button>${det}</div>`}
+VERS.unshift(['12.2','Carte « Repas après match » sous « Ma disponibilité »',['Fiche du match › Infos : sous « Ma disponibilité », une carte « Repas après match » montre le nombre d’inscrits et le lieu (celui du repas prévu ce jour-là, sinon « Club-house »).','Le bouton « Je participe » inscrit le joueur connecté ; il devient « Inscrit ✓ » et un second appui annule l’inscription.','Les inscriptions sont rangées dans la collection existante des disponibilités : aucune nouvelle collection Firestore à autoriser.']]);
+/* ===== v12.3 : toucher la carte « Repas après match » affiche les inscrits ===== */
+VERS.unshift(['12.3','Toucher la carte « Repas après match » affiche la liste des inscrits',['Fiche du match › Infos : un appui sur la carte (icône et texte) ouvre la liste des inscrits, par ordre alphabétique, avec « toi » à côté de ton nom.','Le bouton de la carte garde son rôle (s’inscrire ou se désinscrire) ; la fenêtre de la liste propose aussi ce bouton.']]);
+VERS.unshift(['12.4','La carte « Repas après match » se déplie comme la tuile Météo',['Fiche du match › Infos : un appui sur la carte déplie la liste des inscrits dans la carte elle-même (noms en pastilles, ton nom marqué « toi »), un second appui la replie.','La fenêtre de liste de la 12.3 est retirée ; le bouton « Je participe » / « Inscrit ✓ » reste inchangé.']]);
+VERS.unshift(['12.5','Confirmation avant de se désinscrire du repas',['Repas après match : un appui sur « Inscrit ✓ » ouvre un petit message « Te désinscrire du repas après match ? » ; l’inscription n’est retirée qu’après confirmation.']]);
 </script>
 </body>
 </html>
