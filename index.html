@@ -1202,7 +1202,7 @@ function tpF(l,k){const v=(TMP[k]||'').match(/^(\d{1,2}):(\d{2})/),ar=(p,d)=>`<b
 const APPV=()=>VERS[0][0];
 var PS=null,PLO=false;
 /* matchs à venir : pour les joueurs et visiteurs, seulement la semaine en cours + le suivant */
-function upc(L){if(lvl()>=2)return L;const real=L.filter(m=>!(m.mode=='o'&&m.opp=='Pas de match')),t=new Date(today()+'T12:00'),e=new Date(t);e.setDate(t.getDate()+(6-((t.getDay()+6)%7)));const ds=e.getFullYear()+'-'+String(e.getMonth()+1).padStart(2,'0')+'-'+String(e.getDate()).padStart(2,'0');return real.filter(m=>m.date<=ds).concat(real.filter(m=>m.date>ds).slice(0,1))}
+function upc(L){if(lvl()>=2)return L;const real=L.filter(m=>!(typeof isNoM=='function'?isNoM(m):(m.mode=='o'&&m.opp=='Pas de match'))),t=new Date(today()+'T12:00'),e=new Date(t);e.setDate(t.getDate()+(6-((t.getDay()+6)%7)));const ds=e.getFullYear()+'-'+String(e.getMonth()+1).padStart(2,'0')+'-'+String(e.getDate()).padStart(2,'0');return real.filter(m=>m.date<=ds).concat(real.filter(m=>m.date>ds).slice(0,1))}
 /* icône de profil tout à droite de l'en-tête, déconnexion supprimée de l'en-tête */
 function meIcon(){const p=ME&&C.players[ME];return gated()?'<span style="font-size:1.3rem">👤</span>':p?pav(p,36):'<span style="font-size:1.4rem">👑</span>'}
 const _rV33=render;render=function(){_rV33();
@@ -1236,7 +1236,7 @@ function profModal(){
 /* ===== v3.5 : Match = « En cours » le match de la semaine (ou « Pas de match »), « À venir » le match suivant sans choix présent/absent ===== */
 function wkEnd(){const t=new Date(today()+'T12:00'),e=new Date(t);e.setDate(t.getDate()+(6-((t.getDay()+6)%7)));return e.getFullYear()+'-'+String(e.getMonth()+1).padStart(2,'0')+'-'+String(e.getDate()).padStart(2,'0')}
 function inWk(m){return !played(m)&&!m.status&&m.date>=today()&&m.date<=wkEnd()}
-function wkS(A,td){const adm=lvl()>=2,real=m=>adm||!(m.mode=='o'&&m.opp=='Pas de match'),we=wkEnd(),
+function wkS(A,td){const adm=lvl()>=2,real=m=>adm||!(typeof isNoM=='function'?isNoM(m):(m.mode=='o'&&m.opp=='Pas de match')),we=wkEnd(),
  cur=A.filter(m=>real(m)&&!played(m)&&m.status!='ann'&&m.date==td),
  nx=A.filter(m=>real(m)&&!played(m)&&m.status!='ann'&&m.date>td&&m.date<=we);
  const fin=A.filter(m=>played(m)||m.date<td).sort((a,b)=>(b.date+(b.time||'')).localeCompare(a.date+(a.time||'')));
@@ -1451,7 +1451,7 @@ var MPV=12,MNX=0,mzCen=false,mzHP=false,mzHN=false,mzT=0,mzSy=0;
 const _mlV340=mlist;
 mlist=function(){
  if(!isMob()||VW.k!='s'||VW.v)return _mlV340();
- const sh=(C.config.hist||{}).all,cur=seas(today()),td=today(),adm=lvl()>=2,real=m=>adm||!(m.mode=='o'&&m.opp=='Pas de match'),
+ const sh=(C.config.hist||{}).all,cur=seas(today()),td=today(),adm=lvl()>=2,real=m=>adm||!(typeof isNoM=='function'?isNoM(m):(m.mode=='o'&&m.opp=='Pas de match')),
  A=Object.values(C.matches).filter(m=>sh||seas(m.date)==cur).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''))),
  S=wkS(A,td),now=S[0][1],fin=S[2][1],
  up=A.filter(m=>real(m)&&!played(m)&&m.status!='ann'&&m.date>=td&&!now.includes(m)),
@@ -2104,7 +2104,7 @@ var MFS='all';
 function setMF(k){MFS=k;render();scrollTo(0,0)}
 function matchsPage(){
  const adm=lvl()>=2,sh=(C.config.hist||{}).all,cur=seas(today()),td=today(),cap=x=>x.charAt(0).toUpperCase()+x.slice(1),
- real=m=>adm||!(m.mode=='o'&&m.opp=='Pas de match'),
+ real=m=>adm||!(typeof isNoM=='function'?isNoM(m):(m.mode=='o'&&m.opp=='Pas de match')),
  key=m=>(m.date||'')+(m.time||''),
  A=Object.values(C.matches).filter(m=>(sh||seas(m.date)==cur)&&real(m)),
  isUp=m=>!played(m)&&m.date>=td&&m.status!='ann',
@@ -2883,6 +2883,19 @@ VERS.unshift(['11.8','Handball loisir : notre logo à gauche',['La tuile Handbal
  const head=h.slice(0,oe).replace(/min-height:(\d+)px/,(x,n)=>'min-height:'+(+n+6)+'px'),inner=h.slice(oe,h.length-6);
  return head+'<div style="position:absolute;inset:3px;border-radius:10px;overflow:hidden">'+inner+'</div></div>'}}
 VERS.unshift(['12.0','Tuiles de la liste : un liseret d’espace tout autour',['Dans l’onglet Matchs, toutes les tuiles avec un fond (jours fériés, « Pas de match », « Exempt », Tournoi, Handball loisir et tuiles avec une image) ne touchent plus les bords de la ligne : un liseret très fin (3 px) les entoure sur les quatre côtés, avec des coins arrondis. Les lignes sont un peu plus hautes pour garder la même taille de tuile.','Les logos n’ont plus de contour ni d’ombre : juste le rond blanc (leur taille s’adapte juste à la place disponible pour ne plus déborder).']]);
+/* ===== v12.1 : renommer une équipe met à jour son logo sur les tuiles (hs et tm) ===== */
+{const _p121=put;put=function(c,id,d){let ks=[],nk=[],old=null;
+ try{if(c=='teams'&&d&&d.name&&C.teams&&C.teams[id]&&C.teams[id].name){old=C.teams[id];
+  const oth=Object.values(C.teams).filter(t=>t&&t.id!=id&&t.name),used=k=>oth.some(t=>nkey(t.name)==k||nkey(t.short||'')==k);
+  ks=[nkey(old.name),nkey(old.short||'')].filter(k=>k&&!used(k));nk=[nkey(d.name),nkey(d.short||'')].filter(Boolean)}}catch(e){old=null}
+ const r=_p121.apply(this,arguments);
+ try{if(old&&ks.length){const gone=v=>{const x=nkey(v);return !!x&&ks.includes(x)&&!nk.includes(x)};
+  Object.entries(C.matches||{}).forEach(([mid,m])=>{if(!m)return;const n={...m};let ch=0;
+   if(m.hs&&m.hs!='-'&&gone(m.hs)){n.hs=d.name;ch=1}
+   if(Array.isArray(m.tm)&&m.tm.some(gone)){n.tm=[...new Set(m.tm.map(v=>gone(v)?d.name:v))];ch=1}
+   if(ch)put('matches',m.id||mid,n)})}}catch(e){}
+ return r}}
+VERS.unshift(['12.1','Renommer une équipe ne fait plus perdre son logo sur les tuiles',['Quand tu renommes une équipe (nom officiel ou nom simple), les tuiles Tournoi et Handball loisir qui l’utilisaient comme « Équipe qui accueille / à droite » ou dans « Équipes participantes » suivent le nouveau nom : le logo reste affiché au lieu de retomber sur une initiale.','Les anciens filtres de l’Accueil (« À venir », « Cette semaine », liste de la saison) reconnaissent les « Pas de match » et « Exempt » par la même règle que le reste de l’appli.','Les équipes déjà renommées avant cette version ne peuvent pas être retrouvées toutes seules : rouvre la tuile concernée et choisis de nouveau l’équipe.']]);
 </script>
 </body>
 </html>
