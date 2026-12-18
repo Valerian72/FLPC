@@ -475,9 +475,9 @@ function cal2(kind){const s=SEA=='all'?seas(today()):SEA,y=+s.slice(0,4),mm=kind
  if(mm)return h+(L.map(mrow).join('')||'<p class="mu" style="text-align:center">Aucun match cette saison.</p>');
  return h+`<div class="c"><b>Repas de la saison</b>${L.map(x=>{const m=Object.values(C.matches).find(z=>z.date==x.date);return `<div class="pl"><span>${new Date(x.date+'T12:00').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})}${m?' · '+esc(m.opp)+halal(m.opp):''}</span><b>${esc(mealWho(x))}</b><span class="mu">${esc(x.note||'')}</span></div>${mealReg(x.date)}`}).join('')||'<p class="mu">Aucun repas planifié.</p>'}</div>`}
 function dayTap(k,ds){if(k=='m'){const m=Object.values(C.matches).find(x=>x.date==ds);if(m){MID=m.id;MT='i';T='md';render();scrollTo(0,0)}else if(can('match')){openM();TMP.date=ds;render()}}else{const x=C.meals['d'+ds];if(can('repas')){M='meal';MD={date:ds};render()}else if(x)toast(mealWho(x)+' gère le repas')}}
-const CALLINKS=`<div class="c h" style="cursor:pointer" onclick="T='calm';render();scrollTo(0,0)"><b>📅 Calendrier des matchs</b><span class="mu">›</span></div><div class="c h" style="cursor:pointer" onclick="T='calr';render();scrollTo(0,0)"><b>🍽 Calendrier des repas</b><span class="mu">›</span></div>`;
+const CALLINKS=`<div class="c h" style="cursor:pointer" onclick="T='calr';render();scrollTo(0,0)"><b>🍽 Calendrier des repas</b><span class="mu">›</span></div>`;
 const _v3=view,_m3=modal;
-view=function(){chk();ADM=lvl()>=2;TEAM=(C.config.club||{}).name||'FLPC';if(gated())return gateHtml();if(T=='cal')return mlist();if(T=='md')return mpage();if(T=='ev')return can('match')?evPage():mlist();if(T=='adm')return lvl()>=2?admPage():mlist();if(T=='tinfo')return lvl()>=2?tinfoPage():mlist();if(T=='nts')return lvl()>=2?ntsPage():mlist();if(T=='pl')return plPage();if(T=='prof')return ME?profPage():mlist();if(T=='pinfo')return ME?infoPage():mlist();if(T=='pgest')return ME?gestPage():mlist();if(T=='hist')return histPage();if(T=='maj')return lvl()>=2?majPage():optPage();if(T=='gm')return can('match')?gmPage():optPage();if(T=='calm'||T=='calr')return cal2(T=='calm'?'m':'r');let h=_v3();if(T=='opt')h=h.replace('<div class="c h"',()=>(lvl()<2&&can('match')?GMLINK:'')+CALLINKS+HISTLINK+'<div class="c h"');return h};
+view=function(){chk();ADM=lvl()>=2;TEAM=(C.config.club||{}).name||'FLPC';if(gated())return gateHtml();if(T=='cal')return mlist();if(T=='md')return mpage();if(T=='ev')return can('match')?evPage():mlist();if(T=='adm')return lvl()>=2?admPage():mlist();if(T=='tinfo')return lvl()>=2?tinfoPage():mlist();if(T=='nts')return lvl()>=2?ntsPage():mlist();if(T=='pl')return plPage();if(T=='prof')return ME?profPage():mlist();if(T=='pinfo')return ME?infoPage():mlist();if(T=='pgest')return ME?gestPage():mlist();if(T=='hist')return lvl()>=2?histPage():(T='opt',optPage());if(T=='maj')return lvl()>=2?majPage():optPage();if(T=='gm')return can('match')?gmPage():optPage();if(T=='calm'&&lvl()<2)return (T='opt',optPage());if(T=='calm'||T=='calr')return cal2(T=='calm'?'m':'r');let h=_v3();if(T=='opt')h=h.replace('<div class="c h"',()=>(lvl()<2&&can('match')?GMLINK:'')+CALLINKS+HISTLINK+'<div class="c h"');return h};
 modal=()=>M=='live'?liveModal():M=='prof'?profModal():M=='wz'?wzModal():M=='mem'?memModal():M=='mact'?mactModal():M=='prate'?prateModal():M=='req'?reqModal():M=='club'?clubModal():M=='evset'?evsetModal():M=='team'?teamModal():M=='meal'?mealModal():_m3();
 /* ===== v4 : gestion matchs, équipes, GPS ===== */
 const GMLINK=`<div class="c h" style="cursor:pointer" onclick="T='gm';render();scrollTo(0,0)"><b>⚙️ Gestion matchs</b><span class="mu">›</span></div>`;
@@ -495,7 +495,7 @@ const DEFLOGO='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAw
 /* ===== v5 : logo, événements, historique ===== */
 const EVT={c:['Match de championnat','🏆'],a:['Match amical','⚽'],n:['Match entre nous','🤝'],o:['Autre événement','📅'],t:['Tournoi','🎖️'],k:['Match de coupe','🥇'],f:['Foot à 5 (Five)','🥅'],e:['Entraînement','🏃']};
 const LOGO=()=>(C.config.club||{}).logo||DEFLOGO,EVS=()=>({pres:true,wait:false,...(C.config.evset||{})});
-const HISTLINK=`<div class="c h" style="cursor:pointer" onclick="T='hist';render();scrollTo(0,0)"><b>🕘 Historique des matchs</b><span class="mu">›</span></div>`;
+const HISTLINK='';
 function hdr(){const h=document.querySelector('.top h1'),ad=lvl()>=2;h.innerHTML=`<img src="${LOGO()}" alt="" style="width:34px;height:34px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:8px">${esc(TEAM)}`;h.style.cursor=ad?'pointer':'';h.onclick=ad?openClub:null;
  let b=document.getElementById('evb');if(!b){b=document.createElement('span');b.id='evb';b.style.cssText='gap:6px';b.innerHTML='<button onclick="evOpen()">+</button>';document.getElementById('me').after(b)}b.style.display=can('match')?'flex':'none'}
 function openClub(){if(lvl()<2)return;const c=C.config.club||{};TMP={name:TEAM,logo:LOGO(),stade:c.stade||'',addr:c.addr||'',city:c.city||''};M='club';render()}
@@ -804,9 +804,9 @@ function admPage(){const L=lvl(),sec=(t,x)=>`<div style="font-weight:700;margin:
 const _r4=render;render=function(){_r4();const n=document.getElementById('nav');if(!n)return;const ad=lvl()>=2&&!gated();let b=document.getElementById('navadm');
  if(!ad){if(b)b.remove();return}
  if(!b){b=document.createElement('button');b.id='navadm';b.innerHTML='<b>🛡</b>Admin';b.onclick=()=>{T='adm';COL=null;render();scrollTo(0,0)};n.appendChild(b)}
- b.classList.toggle('on',['adm','acc','rol','imp','gm','maj','tinfo','nts','bv','pl','trash'].includes(T));
- n.querySelectorAll('button').forEach(x=>{const k=((x.getAttribute('onclick')||'').match(/T='(\w+)'/)||[])[1];if(k=='opt')x.classList.toggle('on',['opt','cv','cp','co','calm','calr','hist'].includes(T))});
- document.querySelectorAll('button').forEach(x=>{if(x.textContent.trim()=='\u2190 Options'&&!['cv','cp','co','calm','calr','hist'].includes(T)){x.textContent='\u2190 Admin';x.setAttribute('onclick',"T='adm';render()")}})};
+ b.classList.toggle('on',['adm','acc','rol','imp','gm','maj','tinfo','nts','bv','pl','trash','cv','cp','co','calm','calr','hist'].includes(T));
+ n.querySelectorAll('button').forEach(x=>{const k=((x.getAttribute('onclick')||'').match(/T='(\w+)'/)||[])[1];if(k=='opt')x.classList.toggle('on',T=='opt'||(lvl()<2&&['cv','cp','co','calm','calr','hist'].includes(T)))});
+ document.querySelectorAll('button').forEach(x=>{if(x.textContent.trim()=='\u2190 Options'&&(lvl()>=2||!['cv','cp','co','calr'].includes(T))){x.textContent='\u2190 Admin';x.setAttribute('onclick',"T='adm';render()")}})};
 /* ===== v21 : infos, direct LIVE ===== */
 /* « en cours » seulement 1 h avant l'heure de début */
 function isLive1h(m){if(!m||played(m)||m.fin||m.status||m.date!=today())return false;
@@ -1132,8 +1132,7 @@ function impBody(){const s=impStats(),r=IMP&&IMP.rep,li=t=>`<div class="pl"><spa
  ${s.conf?`<div class="bn">⚠️ ${s.conf} date(s) ont déjà un match saisi manuellement : elles seront ignorées.</div>`:''}
  <button class="p" style="width:100%;min-height:46px;margin-top:6px" onclick="ask('${s.done?'Mettre à jour':'Importer'} le calendrier 2026-27 ?',importCal)">${s.done?'🔄 Mettre à jour l’import':'📥 Importer le calendrier'}</button>
  ${s.done?`<button class="dl" style="width:100%;min-height:42px;margin-top:10px" onclick="ask('Retirer les matchs et repas importés ? Les matchs déjà joués sont conservés.',unimportCal)">↩ Annuler l’import</button>`:''}`}
-var CALT='m';
-const _vCal=view;view=function(){if(!gated()&&T=='calm'&&can('match')){const bar=`<div style="display:flex;gap:8px;margin:8px 0"><button class="${CALT=='m'?'p':''}" style="flex:1;min-height:42px" onclick="CALT='m';render()">📅 Calendrier</button><button class="${CALT=='imp'?'p':''}" style="flex:1;min-height:42px" onclick="CALT='imp';render()">📥 Import</button></div>`;const hd=`<button onclick="T='adm';render()" style="margin:8px 0">← Admin</button><h2>📅 Calendrier des matchs</h2>`;return hd+bar+(CALT=='imp'?impBody():calmBody())}return _vCal()};
+const _vCal=view;view=function(){if(!gated()&&T=='calm'&&lvl()>=2)return `<button onclick="T='adm';render()" style="margin:8px 0">← Admin</button>`+calmBody();return _vCal()};
 
 /* ===== Calendrier des matchs (admin) : grille en lecture seule + tableau simplifié ===== */
 const CALCSS=`<style>.ct{width:100%;border-collapse:collapse}.ct th{font-size:.68rem;letter-spacing:.04em;text-transform:uppercase;color:var(--mu);font-weight:600;text-align:left;padding:6px 4px;border-bottom:1px solid var(--bd)}.ct td{padding:8px 4px;border-bottom:1px solid var(--bd);font-size:.85rem;vertical-align:middle}.ct td.sm{font-size:.72rem;color:var(--mu);border-bottom:1px solid var(--bd)}.ct tr.sub td{border-bottom:0;padding:0 4px 8px;font-size:.72rem;color:var(--mu)}.ct tr.has td:not(.xx){border-bottom:0}.ct .sc{white-space:nowrap;text-align:center;font-weight:700}.eb{background:none;border:0;box-shadow:none;padding:6px 8px;font-size:1rem;cursor:pointer;min-width:0}@media(max-width:700px){.ct td{font-size:.78rem;padding:8px 2px}}</style>`;
@@ -3036,7 +3035,125 @@ function mealReg(d){const m=Object.values(C.matches).find(z=>z.date==d&&!isNoM(z
 VERS.unshift(['13.6','Horaires réservés aux matchs, ordre RDV/match, repas et image des événements',['Horaires par défaut : RDV 20:15, match 21:00 et fin 23:00 ne sont préremplis que pour les matchs (championnat, amical, entre nous, coupe, foot à 5). Entraînement, tournoi, handball loisir et autre événement démarrent sans horaire ; si tu changes de type dans l’assistant, les horaires par défaut s’ajoutent ou se retirent tout seuls (seulement si tu ne les avais pas modifiés).','Assistant : l’étape « À quelle heure ? » garde ses grandes tuiles avec les raccourcis ; le RDV est maintenant placé avant l’heure du match et les informations de chaque tuile sont centrées. Heures et minutes se changent avec des flèches ▲ ▼ (heures de 1 en 1, minutes de 5 en 5).','Repas après match : la carte s’affiche aussi sur les matchs terminés (lecture seule, sans bouton d’inscription) et indique qui gère le repas ce jour-là (Admin › Repas). Admin › Calendrier des repas : chaque repas de la saison liste le nombre et les noms des inscrits.','Fiche du match : un événement « Autre » avec une image affiche cette image dans le bandeau du haut, avec son cadrage.']]);
 
 /* ===== v13.7 : bandeau sombre (titre seul) sur tous les onglets sauf Accueil, Matchs et fiche du match ===== */
-const BAND_T={st:'Stats',opt:'Options',adm:'Admin',pl:'Joueurs',prof:'Mon profil',pinfo:'Mes informations',pgest:'Gestion',hist:'Historique',maj:'Mises à jour',gm:'Gestion matchs',calm:'Calendrier des matchs',calr:'Calendrier des repas',trash:'Corbeille',tinfo:'Équipes',nts:'Notes',ev:'Événement'};
+/* ===== v14.3 : Import Excel des anciens résultats (Admin uniquement) ===== */
+var XI={wb:null,fn:'',si:0,rows:[],off:0,hdr:0,map:{},o:{ord:'us',typ:'a',loc:'d',noSc:false,cp:true},rep:null},XIC=0,XU='Adversaire inconnu';
+const XF=[['date','📅 Date *'],['opp','🆚 Adversaire'],['sc','Score (ex. 3-1)'],['us','Nos buts'],['them','Buts adverses'],['loc','Domicile / Extérieur'],['typ','Type de match'],['ply','Joueur (1 ligne/joueur)'],['b','Buts ou Buteurs'],['d','Passes ou Passeurs']];
+const XR={date:/date|^jour$/,ply:/joueur|player|prenom/,them:/encaiss|^bc$|^be$|concede|buts? contre|contre nous|eux/,us:/^bp$|^bm$|nous|notre|marque|pour/,sc:/score|resultat|^res$/,b:/buteur|^buts?$|goals?|marqueur/,d:/passeur|passe|assist|^pd$/,loc:/lieu|^dom|^ext|terrain|domicile|exterieur|d\/e/,typ:/type|competition|champ|coupe|categorie/,opp:/advers|oppos|equipe|^vs$|rencontre|club|^contre$/};
+function xiLib(){return new Promise((ok,ko)=>{if(window.XLSX)return ok();const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=()=>ko(new Error('lib'));document.head.appendChild(s)})}
+async function xiFile(inp){const f=inp.files&&inp.files[0];if(!f)return;toast('Lecture du fichier…');
+ try{await xiLib();const buf=await f.arrayBuffer();XI.wb=XLSX.read(buf,{type:'array',cellDates:true});XI.fn=f.name;XI.rep=null;xiSheet(0)}
+ catch(e){toast('Fichier illisible, ou connexion nécessaire pour lire le fichier Excel')}
+ inp.value=''}
+function xiAuto(){const rows=XI.rows;let best=0,bc=-1;
+ for(let i=0;i<Math.min(rows.length,10);i++){const c=rows[i].filter(x=>{const q=nrm(String(x));return q&&Object.values(XR).some(r=>r.test(q))}).length;if(c>bc){bc=c;best=i}}
+ XI.hdr=bc>0?best:0;xiRemap()}
+function xiRemap(){const h=XI.rows[XI.hdr]||[],mp={};XF.forEach(([k])=>mp[k]=-1);const used={};
+ h.forEach((x,c)=>{const q=nrm(String(x));if(!q)return;for(const k of Object.keys(XR)){if(mp[k]<0&&XR[k].test(q)){mp[k]=c;break}}});
+ XI.map=mp}
+function xiSheet(i){XI.si=+i;const ws=XI.wb.Sheets[XI.wb.SheetNames[XI.si]];XI.off=ws['!ref']?XLSX.utils.decode_range(ws['!ref']).s.r:0;
+ XI.rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''});xiAuto();render()}
+function xiMap(k,v){XI.map[k]=+v;render()}
+function xiOpt(k,v){XI.o[k]=v;render()}
+function xiHdr(v){XI.hdr=Math.max(0,(+v||1)-1-XI.off);xiRemap();render()}
+function xiReset(){XI.wb=null;XI.rows=[];XI.rep=null;render()}
+const xiL=i=>{let s='',n=i+1;while(n>0){s=String.fromCharCode(65+(n-1)%26)+s;n=Math.floor((n-1)/26)}return s};
+const xiYmd=(y,m,d)=>y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+function xiDate(v){if(v==null||v==='')return null;
+ if(v instanceof Date){if(isNaN(v))return null;const d=new Date(v.getTime()+12*36e5);return xiYmd(d.getFullYear(),d.getMonth()+1,d.getDate())}
+ if(typeof v=='number'){if(v<20000||v>80000)return null;const d=new Date(Math.round((v-25569)*864e5));return xiYmd(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate())}
+ const s=String(v).trim();let m=s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/);if(m)return xiYmd(+m[1],+m[2],+m[3]);
+ m=s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})/);if(m){let y=+m[3];if(y<100)y+=y<70?2000:1900;return xiYmd(y,+m[2],+m[1])}return null}
+function xiInt(v){if(v===''||v==null)return null;if(typeof v=='number')return Math.round(v);const m=String(v).match(/^\s*(\d+)\s*$/);return m?+m[1]:null}
+function xiNum(v){if(typeof v=='number')return Math.round(v);const m=String(v==null?'':v).match(/\d+/);return m?+m[0]:0}
+function xiScore(v){if(v instanceof Date&&!isNaN(v)){const d=new Date(v.getTime()+12*36e5);return[d.getDate(),d.getMonth()+1]}
+ const m=String(v==null?'':v).match(/(\d+)\s*[-–—:\/]\s*(\d+)/);return m?[+m[1],+m[2]]:null}
+function xiTyp(v,def){const s=nrm(v);if(!s)return def;if(/champ|ligue|loisir/.test(s))return'c';if(/coupe/.test(s))return'k';if(/tourn/.test(s))return't';if(/amic/.test(s))return'a';if(/five|foot a 5/.test(s))return'f';if(/entre nous|interne/.test(s))return'n';return def}
+function xiLoc(v,def){const s=nrm(v);if(!s)return def;if(/^(e|ext|@|away)/.test(s))return'e';if(/^(d|dom|h|home)/.test(s))return'd';return def}
+const XCSC=/csc|c\.s\.c|contre son camp|own goal|\bog\b/i;
+function xiNames(v){const out=[];let csc=0;
+ String(v==null?'':v).split(/[,;\/\n+&]+|\s+et\s+/i).forEach(t=>{t=t.replace(/\s+/g,' ').trim();if(!t)return;
+  if(/^(-|–|x|\?|0|aucun|aucune|néant|neant|rien|nc|n\/a)$/i.test(t))return;
+  if(XCSC.test(t)){const r=t.replace(new RegExp(XCSC.source,'ig'),'').replace(/[()]/g,'');csc+=+(r.match(/\d+/)||[1])[0];return}
+  let n=1,m;
+  if(m=t.match(/^(.+?)\s+[x×]\s*(\d+)$/i)||t.match(/^(.+?)\s*×\s*(\d+)$/)||t.match(/^(.+?)\s*\((\d+)\)$/)){t=m[1];n=+m[2]}
+  else if(m=t.match(/^(\d+)\s*[x×]\s*(.+)$/i)||t.match(/^(\d+)\s+(.+)$/)){n=+m[1];t=m[2]}
+  else if(m=t.match(/^(.+?)\s+(\d+)$/)){t=m[1];n=+m[2]}
+  t=t.replace(/\(.*?\)/g,'').replace(/\?/g,'').trim();if(t&&n>0)out.push({name:t,n})});
+ return{list:out,csc}}
+function xiFind(n){const q=nrm(String(n).replace(/\?/g,'')).replace(/\s+/g,' ');if(!q)return null;const p0=findPl(n);if(p0)return p0;const L=P();
+ let c=L.filter(p=>nrm(p.name).replace(/\s+/g,' ')==q||nrm((p.fn||'')+' '+(p.ln||''))==q||nrm((p.ln||'')+' '+(p.fn||''))==q||(p.nick&&nrm(p.nick)==q));if(c.length==1)return c[0];
+ c=L.filter(p=>{const a=nrm(p.name).split(' ');return a[0]==q||a[a.length-1]==q});if(c.length==1)return c[0];
+ const m=q.match(/^(\S+)\s+([a-z])\.?$/);if(m){c=L.filter(p=>{const a=nrm(p.name).split(' ');return a[0]==m[1]&&(a[1]||'')[0]==m[2]});if(c.length==1)return c[0]}
+ return null}
+const xiTitle=s=>s.replace(/\s+/g,' ').trim().split(/([\s-])/).map(w=>w.length>1||/\w/.test(w)?w.charAt(0).toUpperCase()+w.slice(1).toLowerCase():w).join('');
+function xiParse(){const rows=XI.rows,mp=XI.map,o=XI.o,R={ms:[],sk:[],np:[]};if(mp.date<0||!rows.length)return R;
+ const g=(r,k)=>mp[k]>=0?r[mp[k]]:'',ply=mp.ply>=0,G=new Map();let ff={date:null,opp:''};
+ for(let i=XI.hdr+1;i<rows.length;i++){const r=rows[i];if(!r.some(x=>String(x).trim()!==''))continue;const ln=i+1+XI.off;
+  let ds=xiDate(g(r,'date')),opp=String(g(r,'opp')==null?'':g(r,'opp')).trim();
+  if(ply){if(!ds&&ff.date&&String(g(r,'date')).trim()==='')ds=ff.date;if(!opp&&mp.opp>=0&&ff.date==ds)opp=ff.opp}
+  if(!ds){R.sk.push('Ligne '+ln+' : date absente ou illisible');continue}
+  ff={date:ds,opp};const key=ply?ds+'|'+nrm(opp):'r'+i;let x=G.get(key);
+  if(!x){x={date:ds,opp,ln,us:null,them:null,loc:null,typ:null,pl:{},csc:0,raw:{b:0,d:0}};G.set(key,x)}
+  if(mp.sc>=0&&x.us==null){const s=xiScore(g(r,'sc'));if(s){x.sc=s}}
+  if(mp.us>=0&&x.us==null){const a=xiInt(g(r,'us'));if(a!=null)x.us=a}
+  if(mp.them>=0&&x.them==null){const a=xiInt(g(r,'them'));if(a!=null)x.them=a}
+  if(x.loc==null&&mp.loc>=0&&String(g(r,'loc')).trim())x.loc=xiLoc(g(r,'loc'),o.loc);
+  if(x.typ==null&&mp.typ>=0&&String(g(r,'typ')).trim())x.typ=xiTyp(g(r,'typ'),o.typ);
+  const add=(name,k,n)=>{const e=xiFind(name),kk=e?e.id:'n:'+nrm(name);const q=x.pl[kk]=x.pl[kk]||{e:e?{id:e.id,name:e.name}:{name:xiTitle(name)},b:0,d:0,p:0};q[k]+=n};
+  if(ply){const nm0=String(g(r,'ply')==null?'':g(r,'ply')).trim();if(nm0){if(XCSC.test(nm0))x.csc+=xiNum(g(r,'b'))||1;else{const b=xiNum(g(r,'b')),d=xiNum(g(r,'d'));if(b)add(nm0,'b',b);if(d)add(nm0,'d',d);if(!b&&!d)add(nm0,'p',0)}}}
+  else{if(mp.b>=0){const t=xiNames(g(r,'b'));x.csc+=t.csc;t.list.forEach(z=>add(z.name,'b',z.n))}
+   if(mp.d>=0){const t=xiNames(g(r,'d'));t.list.forEach(z=>add(z.name,'d',z.n))}}}
+ const newN={};
+ G.forEach(x=>{let a=x.us,b=x.them;
+  if(x.sc){a=x.sc[0];b=x.sc[1];if(o.ord=='home'&&(x.loc||o.loc)=='e'){a=x.sc[1];b=x.sc[0]}}
+  const goals=Object.values(x.pl).reduce((s,q)=>s+q.b,0)+x.csc;
+  if(a==null||b==null){if(o.noSc&&(goals||Object.keys(x.pl).length)){a=goals;b=0;x.est=1}else{R.sk.push('Ligne '+x.ln+' : score absent ('+(x.opp||XU)+')');return}}
+  x.us=a;x.them=b;x.loc=x.loc||o.loc;x.typ=x.typ||o.typ;x.known=!!x.opp;if(!x.known)x.opp=XU;
+  const exs=Object.values(C.matches).filter(m=>m.date==x.date&&!isNoM(m));
+  x.ex=exs.find(m=>!x.known||nrm(m.opp)==nrm(x.opp))||null;
+  x.status=x.ex?(played(x.ex)?'dup':'upd'):'new';
+  x.plist=Object.values(x.pl);
+  if(x.status!='dup')x.plist.forEach(q=>{if(!q.e.id&&o.cp)newN[nrm(q.e.name)]=q.e.name});
+  R.ms.push(x)});
+ R.ms.sort((p,q)=>p.date.localeCompare(q.date));R.np=Object.values(newN);return R}
+async function xiRun(){const R=xiParse(),rep={m:0,mu:0,sk:R.ms.filter(x=>x.status=='dup').length,np:[],t:0,ig:R.sk.length},_r=render;render=()=>{};
+ try{const pid={};
+  const gp=async e=>{if(e.id)return e.id;if(!XI.o.cp)return null;const k=nrm(e.name);if(pid[k])return pid[k];const id=uid()+(XIC++),p={id,name:e.name,fn:e.name,ln:'',nick:'',role:'',pos:'',pos2:'',num:'',licn:'',arr:'',licv:false,cot:false,src:'xls'};await _put('players',id,p);pid[k]=id;rep.np.push(e.name);return id};
+  for(const x of R.ms){if(x.status=='dup')continue;
+   if(x.known&&!teamOf(x.opp)){const id=uid()+(XIC++);await _put('teams',id,{id,name:x.opp,addr:'',gps:'',rdv:'',hm:'',note:'',src:'xls'});rep.t++}
+   const st={};for(const q of x.plist){const id=await gp(q.e);if(!id)continue;const s=st[id]=st[id]||{};s.pl=1;if(q.b)s.b=(s.b||0)+q.b;if(q.d)s.d=(s.d||0)+q.d}
+   const ex=x.ex,o=ex?{...ex}:{id:'xl'+uid()+(XIC++),date:x.date,opp:x.opp,mode:x.typ,loc:x.loc,time:'',place:'',rdv:'',rem:'',src:'xls'};
+   o.us=x.us;o.them=x.them;o.ca=x.csc;o.st={...(ex&&ex.st||{}),...st};if(x.est)o.rem=(o.rem?o.rem+' · ':'')+'Score reconstitué depuis les buteurs';
+   await _put('matches',o.id,o);ex?rep.mu++:rep.m++}
+ }finally{render=_r}
+ accLog('a importé '+(rep.m+rep.mu)+' match(s) depuis Excel ('+XI.fn+')');XI.rep=rep;render()}
+async function xiUndo(){const _r=render;render=()=>{};
+ try{for(const m of Object.values(C.matches))if(m.src=='xls')await _del('matches',m.id);
+  const used=new Set();Object.values(C.matches).forEach(m=>Object.keys(m.st||{}).forEach(k=>used.add(k)));
+  for(const p of Object.values(C.players))if(p.src=='xls'&&!used.has(p.id))await _del('players',p.id);
+  for(const t of Object.values(C.teams))if(t.src=='xls'&&!Object.values(C.matches).some(m=>nrm(m.opp)==nrm(t.name)))await _del('teams',t.id)}
+ finally{render=_r}accLog('a annulé les imports Excel');XI.rep=null;render()}
+function xiAsk(n){ask('Importer '+n+' match(s) dans la base ?',xiRun)}
+function xiPage(){const done=Object.values(C.matches).filter(m=>m.src=='xls').length,sel=(k,v,opts,extra)=>`<select style="width:auto;max-width:58%" onchange="${k}">${opts.map(([a,l])=>`<option value="${a}" ${String(a)==String(v)?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
+ let h=`<button onclick="T='adm';render()" style="margin:8px 0">← Admin</button>`;
+ h+=`<div class="c"><b>📥 Importer d’anciens résultats (Excel)</b><p class="mu" style="margin:6px 0 0">Choisis un fichier .xlsx : une ligne par match (date, adversaire, score, buteurs, passeurs) ou une ligne par joueur et par match. L’adversaire peut être vide. Les joueurs absents de l’effectif sont ajoutés à la liste des joueurs, et leurs buts et passes sont remplis dans les stats du match.</p><button class="p" style="width:100%;min-height:46px;margin-top:10px" onclick="document.getElementById('xif').click()">📂 ${XI.wb?'Choisir un autre fichier':'Choisir un fichier Excel'}</button><input id="xif" type="file" accept=".xlsx,.xls,.xlsm,.csv" style="display:none" onchange="xiFile(this)"></div>`;
+ if(XI.rep){const r=XI.rep;h+=`<div class="c" style="border-left:4px solid var(--ac)"><b>✅ Import terminé</b><p class="mu" style="margin:6px 0 0">${r.m} match(s) créé(s), ${r.mu} mis à jour${r.sk?`, ${r.sk} déjà présent(s) ignoré(s)`:''}${r.ig?`, ${r.ig} ligne(s) ignorée(s)`:''}${r.t?`<br>${r.t} équipe(s) ajoutée(s)`:''}${r.np.length?`<br>Joueurs ajoutés (${r.np.length}) : ${esc(r.np.join(', '))}`:''}</p></div>`}
+ if(XI.wb){const hd=XI.rows[XI.hdr]||[],cols=[[-1,'— aucune —']].concat(hd.map((x,i)=>[i,xiL(i)+' · '+(String(x).trim()||'(vide)')]));
+  h+=`<div class="c"><b>🗂 ${esc(XI.fn)}</b>${XI.wb.SheetNames.length>1?`<div class="pl"><span>Feuille</span>${sel('xiSheet(this.value)',XI.si,XI.wb.SheetNames.map((n,i)=>[i,n]))}</div>`:''}<div class="pl"><span>Ligne des titres</span><input type="number" min="1" style="width:70px" value="${XI.hdr+1+XI.off}" onchange="xiHdr(this.value)"></div><div class="mu" style="margin:10px 0 2px">Quelle colonne contient quoi ?</div>${XF.map(([k,l])=>`<div class="pl"><span>${l}</span>${sel('xiMap(\''+k+'\',this.value)',XI.map[k],cols)}</div>`).join('')}</div>`;
+  h+=`<div class="c"><b>⚙️ Options</b><div class="pl"><span>Sens du score</span>${sel('xiOpt(\'ord\',this.value)',XI.o.ord,[['us','Notre score en premier'],['home','Domicile en premier']])}</div><div class="pl"><span>Type par défaut</span>${sel('xiOpt(\'typ\',this.value)',XI.o.typ,[['a','Amical'],['c','Championnat'],['k','Coupe'],['t','Tournoi'],['f','Foot à 5'],['n','Entre nous']])}</div><div class="pl"><span>Lieu par défaut</span>${sel('xiOpt(\'loc\',this.value)',XI.o.loc,[['d','Domicile'],['e','Extérieur']])}</div><label class="pl"><span>Ajouter les joueurs inconnus à la liste</span><input type="checkbox" style="width:auto" ${XI.o.cp?'checked':''} onchange="xiOpt('cp',this.checked)"></label><label class="pl"><span>Score absent : le déduire des buteurs<div class="mu" style="font-size:.74rem">Buts encaissés mis à 0 (à corriger ensuite)</div></span><input type="checkbox" style="width:auto" ${XI.o.noSc?'checked':''} onchange="xiOpt('noSc',this.checked)"></label></div>`;
+  const R=xiParse(),nw=R.ms.filter(x=>x.status!='dup').length,fr=d=>d.split('-').reverse().join('/');
+  h+=`<div class="c"><b>👀 Aperçu</b>`;
+  if(XI.map.date<0)h+=`<p class="mu" style="margin:6px 0 0">⚠️ Choisis la colonne Date pour continuer.</p>`;
+  else h+=`<p class="mu" style="margin:6px 0 8px">${R.ms.length} match(s) lus : ${R.ms.filter(x=>x.status=='new').length} nouveau(x), ${R.ms.filter(x=>x.status=='upd').length} à compléter, ${R.ms.filter(x=>x.status=='dup').length} déjà présent(s)${R.sk.length?` · ${R.sk.length} ligne(s) ignorée(s)`:''}</p>`+R.ms.slice(0,12).map(x=>{const b=x.plist.filter(q=>q.b).map(q=>(q.e.name)+(q.b>1?' ×'+q.b:'')),d=x.plist.filter(q=>q.d).map(q=>q.e.name+(q.d>1?' ×'+q.d:''));return `<div class="pl"><span>${fr(x.date)} · ${esc(x.opp)}${x.loc=='e'?' (ext.)':''}</span><b>${x.us}–${x.them}</b></div><div class="mu" style="font-size:.76rem;margin:-2px 0 8px">${x.status=='dup'?'⏭ déjà présent, ignoré':(x.status=='upd'?'🔄 complète un match existant':'🆕 nouveau')}${b.length?'<br>⚽ '+esc(b.join(', ')):''}${d.length?'<br>🎯 '+esc(d.join(', ')):''}</div>`}).join('')+(R.ms.length>12?`<p class="mu">… et ${R.ms.length-12} autre(s)</p>`:'');
+  if(R.np.length)h+=`<p class="mu" style="margin:6px 0 0">➕ Joueurs qui seront ajoutés (${R.np.length}) : ${esc(R.np.join(', '))}</p>`;
+  if(R.sk.length)h+=`<p class="mu" style="margin:6px 0 0;font-size:.76rem">${R.sk.slice(0,5).map(esc).join('<br>')}${R.sk.length>5?'<br>…':''}</p>`;
+  h+=`</div><button class="p" style="width:100%;min-height:46px" ${nw?'':'disabled'} onclick="xiAsk(${nw})">📥 Importer ${nw} match(s)</button>`}
+ if(done)h+=`<button class="dl" style="width:100%;min-height:42px;margin-top:10px" onclick="ask('Retirer les ${done} match(s) importés depuis Excel (et les joueurs ou équipes ajoutés par ces imports) ?',xiUndo)">↩ Annuler les imports Excel (${done} match(s))</button>`;
+ h+=`<details class="c" style="margin-top:14px"><summary style="font-weight:600;cursor:pointer">📅 Calendrier 2026-27 (import déjà fait)</summary><div style="margin-top:8px">${impBody()}</div></details>`;
+ return h}
+var _ap143=admPage;admPage=function(){let h=_ap143();if(lvl()<2)return h;const go=x=>`T='${x}';render();scrollTo(0,0)`,eq=prow('🏟','Équipes adverses',go('gm')),add=prow('📅','Calendrier des matchs',go('calm'))+prow('🍽','Calendrier des repas',go('calr'))+prow('📥','Import de résultats (Excel)',go('imp'));return h.indexOf(eq)>=0?h.replace(eq,()=>add+eq):h+add};
+var _v143=view;view=function(){if(!gated()&&T=='imp'){if(lvl()<2){T='opt';return _v143.apply(this,arguments)}return xiPage()}return _v143.apply(this,arguments)};
+const BAND_T={imp:'Import Excel',st:'Stats',opt:'Options',adm:'Admin',pl:'Joueurs',prof:'Mon profil',pinfo:'Mes informations',pgest:'Gestion',hist:'Historique',maj:'Mises à jour',gm:'Gestion matchs',calm:'Calendrier des matchs',calr:'Calendrier des repas',trash:'Corbeille',tinfo:'Équipes',nts:'Notes',ev:'Événement'};
 function bandOn(){return typeof gated=='function'&&!gated()&&T!='home'&&T!='cal'&&T!='md'}
 function pgBand(){let t=BAND_T[T];if(!t){const b=document.querySelector('#nav button.on');t=b&&b.lastChild?String(b.lastChild.textContent||'').trim():''}t=t||'Options';
  return `<div style="position:sticky;top:0;z-index:6;background:var(--bg);padding-bottom:8px"><div class="mband" style="background:#13262d;color:#fff;margin:-12px calc(-1*max(12px,env(safe-area-inset-right,0px))) 0 calc(-1*max(12px,env(safe-area-inset-left,0px)));padding:calc(env(safe-area-inset-top,0px) + 14px) max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px))"><div style="font-size:1.5rem;font-weight:800;min-width:0;min-height:40px;display:flex;align-items:center">${esc(t)}</div></div></div>`}
@@ -3129,6 +3246,7 @@ function rmDraw(){if(!RM)return;const m=C.matches[RM.id];if(!m)return rmClose();
  d.innerHTML=`<div style="position:sticky;top:0;z-index:2;background:#13262d;color:#fff;display:flex;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 12px"><button onclick="rmBack()" aria-label="Retour" style="width:40px;height:40px;min-height:0;padding:0;border:0;background:none;box-shadow:none;color:#fff;font-size:1.7rem;line-height:1;display:flex;align-items:center;justify-content:center">‹</button><div style="flex:1;text-align:center;font-weight:800;font-size:1.1rem;margin-right:40px">${ttl}</div></div><div style="padding:16px;max-width:560px;margin:0 auto">${b}</div>`}
 {const _spR=statsPage;statsPage=function(m){const ed=can('stats'),o=ed&&typeof sdCard=='function'?sdCard(m):'';return vsTile(m)+(played(m)?rmRow(m):statsBlock(m))+o}}
 VERS.unshift(['14.2','Stats du match refaites : Face à, Résultat du match, buteurs et passeurs',['Fiche du match › Stats : la ligne « Face à » devient une petite tuile toujours visible, avec camembert victoires / nuls / défaites, buts pour et contre et différence.','Nouvelle ligne « Résultat du match » (après le match) : ouvre une page plein écran avec la flèche de retour en haut à gauche, la date, le stade, les deux équipes avec logo et score. Une ligne « Détails du match (optionnel) » mène à « Buteurs » et « Passeurs décisifs », avec en plus « Déroulé du match » quand le match a été suivi en direct. Les éditeurs ont un bouton « Modifier le score ».','Passeurs : le passeur de chaque but est affiché quand les buts ont été saisis en direct (liaison automatique but / passe). Sans saisie en direct, seul le nombre de passes par joueur est connu.','Les buts de l’équipe adverse ne sont plus affichés dans le déroulé du match ; seuls les buts contre son camp contre nous (CSC) restent visibles.']]);
+VERS.unshift(['14.3','Import Excel des anciens résultats (Admin), calendrier et historique retirés des Options',['Admin › Matchs › « Import de résultats (Excel) » (à côté des calendriers des matchs et des repas) : choisis un fichier .xlsx ; l’appli repère les colonnes (date, adversaire, score, buteurs, passeurs) et tu peux les corriger avant d’importer. Deux formats : une ligne par match (buteurs et passeurs en texte, ex. « Marc x2, Julien ») ou une ligne par joueur et par match (colonnes Joueur, Buts, Passes).','Adversaire facultatif (« Adversaire inconnu » si vide), type, lieu et ordre du score réglables. Les joueurs absents de l’effectif sont ajoutés à la liste des joueurs et leurs buts et passes remplissent les stats du match. Les matchs déjà présents à la même date ne sont jamais écrasés. Bouton « Annuler les imports Excel ».','L’import n’est plus dans Calendrier (il n’est plus visible des joueurs) ; l’ancien import du calendrier 2026-27 reste disponible en bas de la page d’import.','Options : « Calendrier des matchs » et « Historique des matchs » retirés (doublons avec l’onglet Matchs). Admin › Matchs : le calendrier des matchs et le calendrier des repas.']]);
 </script>
 </body>
 </html>
