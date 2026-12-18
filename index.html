@@ -3110,7 +3110,7 @@ function rmDraw(){if(!RM)return;const m=C.matches[RM.id];if(!m)return rmClose();
  tot=(a,b,l)=>`<div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:14px 0"><span style="width:22px;height:22px;border-radius:50%;background:${a==b?'#16a34a':'#eab308'};color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:.8rem">${a==b?'✓':'!'}</span><b>Total : ${a} / ${b} ${l}</b></div>`;
  let b='';
  if(RM.v=='main'){const tm_=m.time?' - '+String(m.time).replace(':','h'):'';
-  b=`<div style="text-align:center;margin:4px 0 14px"><b>${esc(typeof dfr=='function'?dfr(m.date):m.date)}${tm_}</b>${m.place?`<div class="mu" style="font-size:.85rem;margin-top:2px">${esc(m.place)}${m.loc=='e'?' · Extérieur':''}</div>`:''}</div>`
+  b=`<div style="text-align:center;margin:4px 0 14px"><b>${esc((x=>x.charAt(0).toUpperCase()+x.slice(1))(new Date(m.date+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})))}${tm_}</b>${m.place?`<div class="mu" style="font-size:.85rem;margin-top:2px">${esc(m.place)}${m.loc=='e'?' · Extérieur':''}</div>`:''}</div>`
   +`<div style="display:flex;gap:14px;margin-bottom:18px">${tm(...sc[0])}${tm(...sc[1])}</div>`
   +nav('Détails du match (optionnel)','Buteurs et passeurs décisifs',"rmGo('det')")
   +(can('stats')?`<button class="p" style="width:100%;min-height:48px;margin-top:10px" onclick="rmEdit()">Modifier le score</button>`:'')}
