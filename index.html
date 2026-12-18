@@ -3036,9 +3036,9 @@ VERS.unshift(['13.6','Horaires réservés aux matchs, ordre RDV/match, repas et 
 
 /* ===== v13.7 : bandeau sombre (titre seul) sur tous les onglets sauf Accueil, Matchs et fiche du match ===== */
 /* ===== v14.3 : Import Excel des anciens résultats (Admin uniquement) ===== */
-var XI={wb:null,fn:'',si:0,rows:[],off:0,hdr:0,map:{},o:{ord:'us',typ:'a',loc:'d',noSc:false,cp:true},rep:null},XIC=0,XU='Adversaire inconnu';
-const XF=[['date','📅 Date *'],['opp','🆚 Adversaire'],['sc','Score (ex. 3-1)'],['us','Nos buts'],['them','Buts adverses'],['loc','Domicile / Extérieur'],['typ','Type de match'],['ply','Joueur (1 ligne/joueur)'],['b','Buts ou Buteurs'],['d','Passes ou Passeurs']];
-const XR={date:/date|^jour$/,ply:/joueur|player|prenom/,them:/encaiss|^bc$|^be$|concede|buts? contre|contre nous|eux/,us:/^bp$|^bm$|nous|notre|marque|pour/,sc:/score|resultat|^res$/,b:/buteur|^buts?$|goals?|marqueur/,d:/passeur|passe|assist|^pd$/,loc:/lieu|^dom|^ext|terrain|domicile|exterieur|d\/e/,typ:/type|competition|champ|coupe|categorie/,opp:/advers|oppos|equipe|^vs$|rencontre|club|^contre$/};
+var XI={wb:null,fn:'',si:0,rows:[],off:0,hdr:0,map:{},o:{ord:'us',typ:'a',loc:'d',noSc:false,cp:true,me:''},rep:null},XIC=0,XU='Adversaire inconnu';
+const XF=[['date','📅 Date *'],['opp','🆚 Adversaire'],['e1','Équipe 1 (domicile)'],['e2','Équipe 2 (extérieur)'],['sc','Score (ex. 3-1)'],['g1','Score équipe 1'],['g2','Score équipe 2'],['us','Nos buts'],['them','Buts adverses'],['loc','Domicile / Extérieur'],['typ','Type de match'],['rem','Remarques'],['ply','Joueur (1 ligne/joueur)'],['b','Buts ou Buteurs'],['d','Passes ou Passeurs']];
+const XR={date:/date|^jour$/,ply:/joueur|player|prenom/,them:/encaiss|^bc$|^be$|concede|buts? contre|contre nous|eux/,us:/^bp$|^bm$|nous|notre|buts? marqu|pour/,sc:/score|resultat|^res$/,b:/buteur|^buts?$|goals?|marqueur/,d:/passeur|passe|assist|^pd$/,loc:/lieu|^dom|^ext|terrain|domicile|exterieur|d\/e/,typ:/type|competition|champ|coupe|categorie/,e1:/equipe ?1|team ?1|club ?1/,e2:/equipe ?2|team ?2|club ?2/,rem:/remarque|commentaire|^notes?$/,opp:/advers|oppos|equipe|^vs$|rencontre|club|^contre$/};
 function xiLib(){return new Promise((ok,ko)=>{if(window.XLSX)return ok();const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=()=>ko(new Error('lib'));document.head.appendChild(s)})}
 async function xiFile(inp){const f=inp.files&&inp.files[0];if(!f)return;toast('Lecture du fichier…');
  try{await xiLib();const buf=await f.arrayBuffer();XI.wb=XLSX.read(buf,{type:'array',cellDates:true});XI.fn=f.name;XI.rep=null;xiSheet(0)}
@@ -3047,12 +3047,17 @@ async function xiFile(inp){const f=inp.files&&inp.files[0];if(!f)return;toast('L
 function xiAuto(){const rows=XI.rows;let best=0,bc=-1;
  for(let i=0;i<Math.min(rows.length,10);i++){const c=rows[i].filter(x=>{const q=nrm(String(x));return q&&Object.values(XR).some(r=>r.test(q))}).length;if(c>bc){bc=c;best=i}}
  XI.hdr=bc>0?best:0;xiRemap()}
-function xiRemap(){const h=XI.rows[XI.hdr]||[],mp={};XF.forEach(([k])=>mp[k]=-1);const used={};
+function xiMe(){const mp=XI.map;if(mp.e1<0||mp.e2<0)return;const cnt={};
+ XI.rows.slice(XI.hdr+1).forEach(r=>[r[mp.e1],r[mp.e2]].forEach(v=>{const s=String(v==null?'':v).trim();if(s&&!/pas de match|assemblee/i.test(s))cnt[s]=(cnt[s]||0)+1}));
+ const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];if(top)XI.o.me=top[0]}
+function xiRemap(){const h=XI.rows[XI.hdr]||[],mp={};XF.forEach(([k])=>mp[k]=-1);
  h.forEach((x,c)=>{const q=nrm(String(x));if(!q)return;for(const k of Object.keys(XR)){if(mp[k]<0&&XR[k].test(q)){mp[k]=c;break}}});
- XI.map=mp}
+ if(mp.sc>=0&&mp.g1<0){const c=mp.sc,dr=XI.rows.slice(XI.hdr+1),isN=j=>{const v=dr.map(r=>r[j]).filter(x=>x!==''&&x!=null);return v.length>0&&v.every(x=>typeof x=='number')};
+  if(isN(c)&&isN(c+1)&&!String(h[c+1]==null?'':h[c+1]).trim()){mp.g1=c;mp.g2=c+1;mp.sc=-1}}
+ XI.map=mp;xiMe()}
 function xiSheet(i){XI.si=+i;const ws=XI.wb.Sheets[XI.wb.SheetNames[XI.si]];XI.off=ws['!ref']?XLSX.utils.decode_range(ws['!ref']).s.r:0;
  XI.rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''});xiAuto();render()}
-function xiMap(k,v){XI.map[k]=+v;render()}
+function xiMap(k,v){XI.map[k]=+v;if(k=='e1'||k=='e2')xiMe();render()}
 function xiOpt(k,v){XI.o[k]=v;render()}
 function xiHdr(v){XI.hdr=Math.max(0,(+v||1)-1-XI.off);xiRemap();render()}
 function xiReset(){XI.wb=null;XI.rows=[];XI.rep=null;render()}
@@ -3067,50 +3072,71 @@ function xiInt(v){if(v===''||v==null)return null;if(typeof v=='number')return Ma
 function xiNum(v){if(typeof v=='number')return Math.round(v);const m=String(v==null?'':v).match(/\d+/);return m?+m[0]:0}
 function xiScore(v){if(v instanceof Date&&!isNaN(v)){const d=new Date(v.getTime()+12*36e5);return[d.getDate(),d.getMonth()+1]}
  const m=String(v==null?'':v).match(/(\d+)\s*[-–—:\/]\s*(\d+)/);return m?[+m[1],+m[2]]:null}
-function xiTyp(v,def){const s=nrm(v);if(!s)return def;if(/champ|ligue|loisir/.test(s))return'c';if(/coupe/.test(s))return'k';if(/tourn/.test(s))return't';if(/amic/.test(s))return'a';if(/five|foot a 5/.test(s))return'f';if(/entre nous|interne/.test(s))return'n';return def}
+function xiTyp(v,def){const s=nrm(v);if(!s)return def;if(/champ|ligue|loisir/.test(s))return'c';if(/coupe/.test(s))return'k';if(/tourn/.test(s))return't';if(/amic/.test(s))return'a';if(/five|foot a 5/.test(s))return'f';if(/entrain/.test(s))return'e';if(/entre nous|interne/.test(s))return'n';return def}
 function xiLoc(v,def){const s=nrm(v);if(!s)return def;if(/^(e|ext|@|away)/.test(s))return'e';if(/^(d|dom|h|home)/.test(s))return'd';return def}
-const XCSC=/csc|c\.s\.c|contre son camp|own goal|\bog\b/i;
-function xiNames(v){const out=[];let csc=0;
- String(v==null?'':v).split(/[,;\/\n+&]+|\s+et\s+/i).forEach(t=>{t=t.replace(/\s+/g,' ').trim();if(!t)return;
-  if(/^(-|–|x|\?|0|aucun|aucune|néant|neant|rien|nc|n\/a)$/i.test(t))return;
-  if(XCSC.test(t)){const r=t.replace(new RegExp(XCSC.source,'ig'),'').replace(/[()]/g,'');csc+=+(r.match(/\d+/)||[1])[0];return}
-  let n=1,m;
-  if(m=t.match(/^(.+?)\s+[x×]\s*(\d+)$/i)||t.match(/^(.+?)\s*×\s*(\d+)$/)||t.match(/^(.+?)\s*\((\d+)\)$/)){t=m[1];n=+m[2]}
-  else if(m=t.match(/^(\d+)\s*[x×]\s*(.+)$/i)||t.match(/^(\d+)\s+(.+)$/)){n=+m[1];t=m[2]}
-  else if(m=t.match(/^(.+?)\s+(\d+)$/)){t=m[1];n=+m[2]}
-  t=t.replace(/\(.*?\)/g,'').replace(/\?/g,'').trim();if(t&&n>0)out.push({name:t,n})});
+const XCSC=/csc|c\.s\.c|contre son camp|own goal|\bog\b/i,XNON=/pas de match|assemblee|^ag$|report|exempt|repos|ferie/;
+function xiNames(v){const out=[],txt=String(v==null?'':v);let csc=0;const hard=/[,;\/\n+&]/.test(txt);
+ txt.split(/[,;\/\n+&]+|\s{2,}|\s+et\s+/i).forEach(ch=>{ch=ch.replace(/\s+/g,' ').trim();if(!ch)return;
+  ch=ch.replace(new RegExp(XCSC.source+'(?:\\s*[x×]?\\s*(\\d+))?','ig'),(a,d)=>{csc+=d?+d:1;return ' '}).replace(/\(\s*\)/g,'').replace(/\s+/g,' ').trim();
+  if(!ch||/^(-|–|x|\?|0|aucun|aucune|néant|neant|rien|nc|n\/a)$/i.test(ch))return;
+  ch=ch.replace(/\?/g,'').trim();if(!ch)return;
+  const mc=ch.match(/^(.+?)\s*(?:[x×]\s*(\d+)|\((\d+)\))$/),base=mc?mc[1]:ch,cnt=mc?+(mc[2]||mc[3]):1;
+  if(!base.includes(' ')){out.push({name:base,n:cnt});return}
+  const f=xiFind(base);if(f&&!f.amb){out.push({name:base,n:cnt});return}
+  if(hard){let m;if(m=ch.match(/^(\d+)\s*[x×]?\s+(.+)$/))out.push({name:m[2],n:+m[1]});else if(m=ch.match(/^(.+?)\s+(\d+)$/))out.push({name:m[1],n:+m[2]});else out.push({name:base,n:cnt});return}
+  const items=[],W=ch.split(' ');let pend=0;
+  for(let i=0;i<W.length;i++){const w=W[i];let m;
+   if(/^(et|-|–)$/i.test(w))continue;
+   if(m=w.match(/^[x×](\d+)$/i)||w.match(/^\((\d+)\)$/)){if(items.length)items[items.length-1].n=+m[1];continue}
+   if(/^[x×]$/i.test(w)&&/^\d+$/.test(W[i+1]||'')){if(items.length)items[items.length-1].n=+W[++i];continue}
+   if(m=w.match(/^(\d+)[x×]?$/)){if(items.length&&!items[items.length-1].k)items[items.length-1].n=+m[1];else pend=+m[1];continue}
+   const lt=w.replace(/[().]/g,'');if(!lt)continue;
+   if(/^[a-z]$/i.test(lt)&&items.length&&!items[items.length-1].ini){const it=items[items.length-1];it.name+=' '+lt;it.ini=1;continue}
+   items.push({name:lt,n:pend||1,k:pend?1:0});pend=0}
+  items.forEach(it=>out.push({name:it.name,n:it.n}))});
  return{list:out,csc}}
-function xiFind(n){const q=nrm(String(n).replace(/\?/g,'')).replace(/\s+/g,' ');if(!q)return null;const p0=findPl(n);if(p0)return p0;const L=P();
- let c=L.filter(p=>nrm(p.name).replace(/\s+/g,' ')==q||nrm((p.fn||'')+' '+(p.ln||''))==q||nrm((p.ln||'')+' '+(p.fn||''))==q||(p.nick&&nrm(p.nick)==q));if(c.length==1)return c[0];
- c=L.filter(p=>{const a=nrm(p.name).split(' ');return a[0]==q||a[a.length-1]==q});if(c.length==1)return c[0];
- const m=q.match(/^(\S+)\s+([a-z])\.?$/);if(m){c=L.filter(p=>{const a=nrm(p.name).split(' ');return a[0]==m[1]&&(a[1]||'')[0]==m[2]});if(c.length==1)return c[0]}
+function xiFind(n){const q=nrm(String(n).replace(/\?/g,'')).replace(/\s+/g,' ').replace(/\.$/,'');if(!q)return null;const L=P(),
+ one=c=>c.length==1?c[0]:(c.length>1?{amb:c}:null),fa=p=>nrm(p.name).replace(/\s+/g,' ').split(' '),fn=p=>nrm(p.fn||fa(p)[0]),ln=p=>nrm(p.ln||fa(p).slice(1).join(' '));
+ let c=L.filter(p=>nrm(p.name).replace(/\s+/g,' ')==q||nrm((p.fn||'')+' '+(p.ln||''))==q||nrm((p.ln||'')+' '+(p.fn||''))==q||(p.nick&&nrm(p.nick)==q));if(c.length)return one(c);
+ const m=q.match(/^(\S+)\s+([a-z])$/);
+ if(m){if(m[1].length>=3){c=L.filter(p=>(fn(p).startsWith(m[1])||fa(p)[0].startsWith(m[1]))&&ln(p).startsWith(m[2]));if(c.length)return one(c)}return null}
+ if(q.includes(' '))return null;
+ c=L.filter(p=>fa(p)[0]==q||fn(p)==q||ln(p)==q||(p.nick&&nrm(p.nick)==q));if(c.length)return one(c);
+ if(q.length>=3){c=L.filter(p=>fa(p)[0].startsWith(q)||fn(p).startsWith(q)||(p.nick&&nrm(p.nick).startsWith(q)));if(c.length)return one(c)}
  return null}
 const xiTitle=s=>s.replace(/\s+/g,' ').trim().split(/([\s-])/).map(w=>w.length>1||/\w/.test(w)?w.charAt(0).toUpperCase()+w.slice(1).toLowerCase():w).join('');
-function xiParse(){const rows=XI.rows,mp=XI.map,o=XI.o,R={ms:[],sk:[],np:[]};if(mp.date<0||!rows.length)return R;
- const g=(r,k)=>mp[k]>=0?r[mp[k]]:'',ply=mp.ply>=0,G=new Map();let ff={date:null,opp:''};
- for(let i=XI.hdr+1;i<rows.length;i++){const r=rows[i];if(!r.some(x=>String(x).trim()!==''))continue;const ln=i+1+XI.off;
-  let ds=xiDate(g(r,'date')),opp=String(g(r,'opp')==null?'':g(r,'opp')).trim();
-  if(ply){if(!ds&&ff.date&&String(g(r,'date')).trim()==='')ds=ff.date;if(!opp&&mp.opp>=0&&ff.date==ds)opp=ff.opp}
-  if(!ds){R.sk.push('Ligne '+ln+' : date absente ou illisible');continue}
-  ff={date:ds,opp};const key=ply?ds+'|'+nrm(opp):'r'+i;let x=G.get(key);
-  if(!x){x={date:ds,opp,ln,us:null,them:null,loc:null,typ:null,pl:{},csc:0,raw:{b:0,d:0}};G.set(key,x)}
-  if(mp.sc>=0&&x.us==null){const s=xiScore(g(r,'sc'));if(s){x.sc=s}}
+function xiParse(){const rows=XI.rows,mp=XI.map,o=XI.o,R={ms:[],sk:[],np:[],ns:0,amb:{}};if(mp.date<0||!rows.length)return R;
+ const g=(r,k)=>mp[k]>=0?r[mp[k]]:'',ply=mp.ply>=0,two=mp.e1>=0&&mp.e2>=0,me=nrm(o.me),G=new Map(),sv=x=>String(x==null?'':x).trim();let ff={date:null,opp:'',loc:null};
+ for(let i=XI.hdr+1;i<rows.length;i++){const r=rows[i];if(!r.some(x=>sv(x)!==''))continue;const ln=i+1+XI.off;
+  let ds=xiDate(g(r,'date')),opp=sv(g(r,'opp')),lc=null,e1=sv(g(r,'e1')),e2=sv(g(r,'e2'));
+  if(ply&&!ds&&ff.date&&sv(g(r,'date'))==='')ds=ff.date;
+  if(!ds){if(sv(g(r,'date')))R.sk.push('Ligne '+ln+' : date illisible');else R.ns++;continue}
+  if(XNON.test(nrm(sv(g(r,'typ'))))||XNON.test(nrm(e1+' '+e2+' '+opp))){R.ns++;continue}
+  if(two){const n1=nrm(e1),n2=nrm(e2);
+   if(!e1&&!e2&&ply&&ff.date==ds){opp=ff.opp;lc=ff.loc}
+   else if(n1==me&&n2!=me){lc='d';opp=e2}else if(n2==me&&n1!=me){lc='e';opp=e1}else{R.ns++;continue}}
+  else if(ply&&!opp&&mp.opp>=0&&ff.date==ds)opp=ff.opp;
+  ff={date:ds,opp,loc:lc};const key=ply?ds+'|'+nrm(opp):'r'+i;let x=G.get(key);
+  if(!x){x={date:ds,opp,ln,us:null,them:null,loc:lc,typ:null,pl:{},csc:0,amb:[],rem:''};G.set(key,x)}
+  if(two&&x.us==null){const a=xiInt(g(r,'g1')),c=xiInt(g(r,'g2'));if(a!=null&&c!=null){x.us=x.loc=='d'?a:c;x.them=x.loc=='d'?c:a}}
+  if(mp.sc>=0&&!x.sc){const s=xiScore(g(r,'sc'));if(s)x.sc=s}
   if(mp.us>=0&&x.us==null){const a=xiInt(g(r,'us'));if(a!=null)x.us=a}
   if(mp.them>=0&&x.them==null){const a=xiInt(g(r,'them'));if(a!=null)x.them=a}
-  if(x.loc==null&&mp.loc>=0&&String(g(r,'loc')).trim())x.loc=xiLoc(g(r,'loc'),o.loc);
-  if(x.typ==null&&mp.typ>=0&&String(g(r,'typ')).trim())x.typ=xiTyp(g(r,'typ'),o.typ);
-  const add=(name,k,n)=>{const e=xiFind(name),kk=e?e.id:'n:'+nrm(name);const q=x.pl[kk]=x.pl[kk]||{e:e?{id:e.id,name:e.name}:{name:xiTitle(name)},b:0,d:0,p:0};q[k]+=n};
-  if(ply){const nm0=String(g(r,'ply')==null?'':g(r,'ply')).trim();if(nm0){if(XCSC.test(nm0))x.csc+=xiNum(g(r,'b'))||1;else{const b=xiNum(g(r,'b')),d=xiNum(g(r,'d'));if(b)add(nm0,'b',b);if(d)add(nm0,'d',d);if(!b&&!d)add(nm0,'p',0)}}}
+  if(x.loc==null&&mp.loc>=0&&sv(g(r,'loc')))x.loc=xiLoc(g(r,'loc'),o.loc);
+  if(x.typ==null&&mp.typ>=0&&sv(g(r,'typ')))x.typ=xiTyp(g(r,'typ'),o.typ);
+  if(!x.rem&&mp.rem>=0){const t=sv(g(r,'rem'));if(t){if(/coupe/i.test(t))x.cup=1;if(!/^coupe$/i.test(t))x.rem=t}}
+  const add=(name,k,n)=>{const e=xiFind(name);if(e&&e.amb){x.amb.push(name);R.amb[name]=e.amb.map(p=>p.name);return}const kk=e?e.id:'n:'+nrm(name),q=x.pl[kk]=x.pl[kk]||{e:e?{id:e.id,name:e.name}:{name:xiTitle(name)},b:0,d:0,p:0};q[k]+=n};
+  if(ply){const nm0=sv(g(r,'ply'));if(nm0){if(XCSC.test(nm0))x.csc+=xiNum(g(r,'b'))||1;else{const b=xiNum(g(r,'b')),d=xiNum(g(r,'d'));if(b)add(nm0,'b',b);if(d)add(nm0,'d',d);if(!b&&!d)add(nm0,'p',0)}}}
   else{if(mp.b>=0){const t=xiNames(g(r,'b'));x.csc+=t.csc;t.list.forEach(z=>add(z.name,'b',z.n))}
    if(mp.d>=0){const t=xiNames(g(r,'d'));t.list.forEach(z=>add(z.name,'d',z.n))}}}
  const newN={};
  G.forEach(x=>{let a=x.us,b=x.them;
   if(x.sc){a=x.sc[0];b=x.sc[1];if(o.ord=='home'&&(x.loc||o.loc)=='e'){a=x.sc[1];b=x.sc[0]}}
   const goals=Object.values(x.pl).reduce((s,q)=>s+q.b,0)+x.csc;
-  if(a==null||b==null){if(o.noSc&&(goals||Object.keys(x.pl).length)){a=goals;b=0;x.est=1}else{R.sk.push('Ligne '+x.ln+' : score absent ('+(x.opp||XU)+')');return}}
-  x.us=a;x.them=b;x.loc=x.loc||o.loc;x.typ=x.typ||o.typ;x.known=!!x.opp;if(!x.known)x.opp=XU;
+  if(a==null||b==null){if(o.noSc&&goals){a=goals;b=0;x.est=1}else{R.ns++;return}}
+  x.us=a;x.them=b;x.loc=x.loc||o.loc;x.typ=x.typ||o.typ;if(x.cup)x.typ='k';x.known=!!x.opp;if(!x.known)x.opp=XU;
   const exs=Object.values(C.matches).filter(m=>m.date==x.date&&!isNoM(m));
-  x.ex=exs.find(m=>!x.known||nrm(m.opp)==nrm(x.opp))||null;
+  x.ex=exs.find(m=>nrm(m.opp)==nrm(x.opp))||(exs.length==1?exs[0]:null);
   x.status=x.ex?(played(x.ex)?'dup':'upd'):'new';
   x.plist=Object.values(x.pl);
   if(x.status!='dup')x.plist.forEach(q=>{if(!q.e.id&&o.cp)newN[nrm(q.e.name)]=q.e.name});
@@ -3122,7 +3148,7 @@ async function xiRun(){const R=xiParse(),rep={m:0,mu:0,sk:R.ms.filter(x=>x.statu
   for(const x of R.ms){if(x.status=='dup')continue;
    if(x.known&&!teamOf(x.opp)){const id=uid()+(XIC++);await _put('teams',id,{id,name:x.opp,addr:'',gps:'',rdv:'',hm:'',note:'',src:'xls'});rep.t++}
    const st={};for(const q of x.plist){const id=await gp(q.e);if(!id)continue;const s=st[id]=st[id]||{};s.pl=1;if(q.b)s.b=(s.b||0)+q.b;if(q.d)s.d=(s.d||0)+q.d}
-   const ex=x.ex,o=ex?{...ex}:{id:'xl'+uid()+(XIC++),date:x.date,opp:x.opp,mode:x.typ,loc:x.loc,time:'',place:'',rdv:'',rem:'',src:'xls'};
+   const ex=x.ex,o=ex?{...ex}:{id:'xl'+uid()+(XIC++),date:x.date,opp:x.opp,mode:x.typ,loc:x.loc,time:'',place:'',rdv:'',rem:x.rem||'',src:'xls'};
    o.us=x.us;o.them=x.them;o.ca=x.csc;o.st={...(ex&&ex.st||{}),...st};if(x.est)o.rem=(o.rem?o.rem+' · ':'')+'Score reconstitué depuis les buteurs';
    await _put('matches',o.id,o);ex?rep.mu++:rep.m++}
  }finally{render=_r}
@@ -3140,12 +3166,13 @@ function xiPage(){const done=Object.values(C.matches).filter(m=>m.src=='xls').le
  if(XI.rep){const r=XI.rep;h+=`<div class="c" style="border-left:4px solid var(--ac)"><b>✅ Import terminé</b><p class="mu" style="margin:6px 0 0">${r.m} match(s) créé(s), ${r.mu} mis à jour${r.sk?`, ${r.sk} déjà présent(s) ignoré(s)`:''}${r.ig?`, ${r.ig} ligne(s) ignorée(s)`:''}${r.t?`<br>${r.t} équipe(s) ajoutée(s)`:''}${r.np.length?`<br>Joueurs ajoutés (${r.np.length}) : ${esc(r.np.join(', '))}`:''}</p></div>`}
  if(XI.wb){const hd=XI.rows[XI.hdr]||[],cols=[[-1,'— aucune —']].concat(hd.map((x,i)=>[i,xiL(i)+' · '+(String(x).trim()||'(vide)')]));
   h+=`<div class="c"><b>🗂 ${esc(XI.fn)}</b>${XI.wb.SheetNames.length>1?`<div class="pl"><span>Feuille</span>${sel('xiSheet(this.value)',XI.si,XI.wb.SheetNames.map((n,i)=>[i,n]))}</div>`:''}<div class="pl"><span>Ligne des titres</span><input type="number" min="1" style="width:70px" value="${XI.hdr+1+XI.off}" onchange="xiHdr(this.value)"></div><div class="mu" style="margin:10px 0 2px">Quelle colonne contient quoi ?</div>${XF.map(([k,l])=>`<div class="pl"><span>${l}</span>${sel('xiMap(\''+k+'\',this.value)',XI.map[k],cols)}</div>`).join('')}</div>`;
-  h+=`<div class="c"><b>⚙️ Options</b><div class="pl"><span>Sens du score</span>${sel('xiOpt(\'ord\',this.value)',XI.o.ord,[['us','Notre score en premier'],['home','Domicile en premier']])}</div><div class="pl"><span>Type par défaut</span>${sel('xiOpt(\'typ\',this.value)',XI.o.typ,[['a','Amical'],['c','Championnat'],['k','Coupe'],['t','Tournoi'],['f','Foot à 5'],['n','Entre nous']])}</div><div class="pl"><span>Lieu par défaut</span>${sel('xiOpt(\'loc\',this.value)',XI.o.loc,[['d','Domicile'],['e','Extérieur']])}</div><label class="pl"><span>Ajouter les joueurs inconnus à la liste</span><input type="checkbox" style="width:auto" ${XI.o.cp?'checked':''} onchange="xiOpt('cp',this.checked)"></label><label class="pl"><span>Score absent : le déduire des buteurs<div class="mu" style="font-size:.74rem">Buts encaissés mis à 0 (à corriger ensuite)</div></span><input type="checkbox" style="width:auto" ${XI.o.noSc?'checked':''} onchange="xiOpt('noSc',this.checked)"></label></div>`;
+  h+=`<div class="c"><b>⚙️ Options</b>${XI.map.e1>=0&&XI.map.e2>=0?`<div class="pl"><span>Notre équipe dans le fichier</span><input style="width:55%" value="${esc(XI.o.me)}" onchange="xiOpt('me',this.value)"></div>`:''}<div class="pl"><span>Sens du score</span>${sel('xiOpt(\'ord\',this.value)',XI.o.ord,[['us','Notre score en premier'],['home','Domicile en premier']])}</div><div class="pl"><span>Type par défaut</span>${sel('xiOpt(\'typ\',this.value)',XI.o.typ,[['a','Amical'],['c','Championnat'],['k','Coupe'],['t','Tournoi'],['f','Foot à 5'],['n','Entre nous']])}</div><div class="pl"><span>Lieu par défaut</span>${sel('xiOpt(\'loc\',this.value)',XI.o.loc,[['d','Domicile'],['e','Extérieur']])}</div><label class="pl"><span>Ajouter les joueurs inconnus à la liste</span><input type="checkbox" style="width:auto" ${XI.o.cp?'checked':''} onchange="xiOpt('cp',this.checked)"></label><label class="pl"><span>Score absent : le déduire des buteurs<div class="mu" style="font-size:.74rem">Buts encaissés mis à 0 (à corriger ensuite)</div></span><input type="checkbox" style="width:auto" ${XI.o.noSc?'checked':''} onchange="xiOpt('noSc',this.checked)"></label></div>`;
   const R=xiParse(),nw=R.ms.filter(x=>x.status!='dup').length,fr=d=>d.split('-').reverse().join('/');
   h+=`<div class="c"><b>👀 Aperçu</b>`;
   if(XI.map.date<0)h+=`<p class="mu" style="margin:6px 0 0">⚠️ Choisis la colonne Date pour continuer.</p>`;
-  else h+=`<p class="mu" style="margin:6px 0 8px">${R.ms.length} match(s) lus : ${R.ms.filter(x=>x.status=='new').length} nouveau(x), ${R.ms.filter(x=>x.status=='upd').length} à compléter, ${R.ms.filter(x=>x.status=='dup').length} déjà présent(s)${R.sk.length?` · ${R.sk.length} ligne(s) ignorée(s)`:''}</p>`+R.ms.slice(0,12).map(x=>{const b=x.plist.filter(q=>q.b).map(q=>(q.e.name)+(q.b>1?' ×'+q.b:'')),d=x.plist.filter(q=>q.d).map(q=>q.e.name+(q.d>1?' ×'+q.d:''));return `<div class="pl"><span>${fr(x.date)} · ${esc(x.opp)}${x.loc=='e'?' (ext.)':''}</span><b>${x.us}–${x.them}</b></div><div class="mu" style="font-size:.76rem;margin:-2px 0 8px">${x.status=='dup'?'⏭ déjà présent, ignoré':(x.status=='upd'?'🔄 complète un match existant':'🆕 nouveau')}${b.length?'<br>⚽ '+esc(b.join(', ')):''}${d.length?'<br>🎯 '+esc(d.join(', ')):''}</div>`}).join('')+(R.ms.length>12?`<p class="mu">… et ${R.ms.length-12} autre(s)</p>`:'');
+  else h+=`<p class="mu" style="margin:6px 0 8px">${R.ms.length} match(s) lus : ${R.ms.filter(x=>x.status=='new').length} nouveau(x), ${R.ms.filter(x=>x.status=='upd').length} à compléter, ${R.ms.filter(x=>x.status=='dup').length} déjà présent(s)${R.ns?` · ${R.ns} ligne(s) sans score ou sans match (ignorées)`:''}${R.sk.length?` · ${R.sk.length} ligne(s) illisible(s)`:''}</p>`+R.ms.slice(0,12).map(x=>{const b=x.plist.filter(q=>q.b).map(q=>(q.e.name)+(q.b>1?' ×'+q.b:'')),d=x.plist.filter(q=>q.d).map(q=>q.e.name+(q.d>1?' ×'+q.d:''));return `<div class="pl"><span>${fr(x.date)} · ${esc(x.opp)}${x.loc=='e'?' (ext.)':''}</span><b>${x.us}–${x.them}</b></div><div class="mu" style="font-size:.76rem;margin:-2px 0 8px">${x.status=='dup'?'⏭ déjà présent'+(x.ex?' ('+esc(x.ex.opp)+')':'')+', ignoré':(x.status=='upd'?'🔄 complète le match prévu'+(x.ex?' ('+esc(x.ex.opp)+')':''):'🆕 nouveau')}${b.length?'<br>⚽ '+esc(b.join(', ')):''}${d.length?'<br>🎯 '+esc(d.join(', ')):''}</div>`}).join('')+(R.ms.length>12?`<p class="mu">… et ${R.ms.length-12} autre(s)</p>`:'');
   if(R.np.length)h+=`<p class="mu" style="margin:6px 0 0">➕ Joueurs qui seront ajoutés (${R.np.length}) : ${esc(R.np.join(', '))}</p>`;
+  const am=Object.entries(R.amb);if(am.length)h+=`<p class="mu" style="margin:6px 0 0">⚠️ Prénoms ambigus, non importés (plusieurs joueurs possibles) : ${am.map(([n,l])=>esc(n)+' ('+esc(l.join(' / '))+')').join(' ; ')}</p>`;
   if(R.sk.length)h+=`<p class="mu" style="margin:6px 0 0;font-size:.76rem">${R.sk.slice(0,5).map(esc).join('<br>')}${R.sk.length>5?'<br>…':''}</p>`;
   h+=`</div><button class="p" style="width:100%;min-height:46px" ${nw?'':'disabled'} onclick="xiAsk(${nw})">📥 Importer ${nw} match(s)</button>`}
  if(done)h+=`<button class="dl" style="width:100%;min-height:42px;margin-top:10px" onclick="ask('Retirer les ${done} match(s) importés depuis Excel (et les joueurs ou équipes ajoutés par ces imports) ?',xiUndo)">↩ Annuler les imports Excel (${done} match(s))</button>`;
