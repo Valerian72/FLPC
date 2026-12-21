@@ -3468,5 +3468,16 @@ var _run151=xiRun;xiRun=async function(){const l=XI.items.filter(it=>it.st=='ok'
 VERS.unshift(['15.1','Ancien joueur FLPC, cellules Excel, match reporté ou annulé',['Case « Ancien joueur FLPC » sur la fiche membre : les données sont conservées.','Bouton « Modifier » sur chaque ligne de la liste des membres.','Import : feuille, ligne et cellules à vérifier indiquées.','Import : Reporté ou Annulé, validé sans saisir de score.','Import : tournois et événements validables directement.']]);
 render();
 </script>
+<script>
+/* v15.2 : ligne Info (cause du report, de l'annulation…) */
+var _sh152=xiSheetHtml;xiSheetHtml=function(){let h=_sh152();const e=XI.ed;if(!e)return h;
+ h=h.replace(/<div class="mf"><label>Remarques<\/label><input[^>]*><\/div>/,'');
+ if(e.s&&!e.d.st)return h;
+ const info=`<div class="mf"><label>Info</label><input maxlength="120" placeholder="Ex. : terrain impraticable" value="${esc(String(e.d.rem||''))}" oninput="XI.ed.d.rem=this.value"></div>`;
+ return h.replace(/>Annulé<\/button><\/div>/,m=>m+info)};
+var _run152=xiRun;xiRun=async function(){const l=XI.items.filter(it=>it.st=='ok'&&it.edited&&it.rem);await _run152();for(const it of l){const m=xiEx(it);if(m)await put('matches',m.id,{...m,rem:it.rem})}};
+VERS.unshift(['15.2','Import : ligne Info',['Dans « Modifier », une ligne Info permet de noter la cause d’un report ou d’une annulation. Elle remplace le champ Remarques et s’affiche sur la fiche du match.']]);
+render();
+</script>
 </body>
 </html>
