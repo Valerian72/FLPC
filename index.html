@@ -3502,5 +3502,30 @@ var _run153=xiRun;xiRun=async function(){const sel=XI.items.filter(it=>it.st=='o
 VERS.unshift(['15.3','Import : tous les types de match',['« Modifier » propose la même liste de types que la création d’un match, avec « Pas de match » et « Exempt (championnat) ».']]);
 render();
 </script>
+<script>
+/* v15.4 : import, qui fait le repas (matchs à domicile) */
+const RC154=/cuist|cuisin|repas/;
+function xiCooks(){const map={},grids=XI.wb?XI.wb.SheetNames.map((n,i)=>i==XI.si?null:XLSX.utils.sheet_to_json(XI.wb.Sheets[n],{header:1,raw:true,defval:''})).filter(Boolean):[];
+ grids.concat([XI.rows]).forEach(R=>{let h=-1,c=-1,d=-1;for(let i=0;i<Math.min(R.length,10)&&h<0;i++){const q=R[i].map(x=>nrm(String(x))),a=q.findIndex(x=>RC154.test(x)),b=q.findIndex(x=>/date/.test(x));if(a>=0&&b>=0){h=i;c=a;d=b}}
+  if(h<0)return;R.slice(h+1).forEach(r=>{const ds=xiDate(r[d]),v=String(r[c]||'').trim();if(ds&&v)map[ds]=v})});return map}
+function xiMeal(s){const l=String(s).split(/[,;\/+&\n]+|\s+et\s+/i).map(x=>x.trim()).filter(Boolean);return l.length?mealParts({cuis:l}):null}
+const xiHome=it=>it.loc=='d'&&!it.nm&&!it.status&&!!it.date;
+const xiMealTxt=m=>[m.pid&&nm(m.pid),m.pid2&&nm(m.pid2),m.names].filter(Boolean).join(' / ');
+var _b154=xiBuild;xiBuild=function(){_b154();const map=xiCooks();XI.items.forEach(it=>{it.meal=map[it.date]?xiMeal(map[it.date]):null})};
+var _ed154=xiEd;xiEd=function(id){_ed154(id);const it=xiI(id);if(it&&XI.ed){XI.ed.d.meal={pid:'',pid2:'',names:'',...it.meal};XI.ed.m0=JSON.stringify(XI.ed.d.meal);render()}};
+var _sh154=xiSheetHtml;xiSheetHtml=function(){let h=_sh154();const e=XI.ed;if(!e||e.s||e.d.st||e.d.loc!='d'||e.d.typ=='nm'||e.d.typ=='ex')return h;const m=e.d.meal;
+ const sel=(k,l)=>`<select style="margin-bottom:6px" onchange="XI.ed.d.meal.${k}=this.value"><option value="">— ${l} —</option>${P().map(p=>`<option value="${esc(p.id)}" ${m[k]==p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select>`;
+ const box=`<div class="mf"><label>🍽 Qui fait le repas ?</label>${sel('pid','cuistot 1')}${sel('pid2','cuistot 2')}<input placeholder="Autres cuistots (noms)" value="${esc(m.names)}" oninput="XI.ed.d.meal.names=this.value"></div>`;
+ return h.replace(/(<\/div>)(<div style="display:flex;gap:8px;padding:12px 16px;border-top)/,(x,a,b)=>box+a+b)};
+var _sv154=xiEdSave;xiEdSave=function(){const e=XI.ed,it=xiI(e.id),m={...e.d.meal},ch=JSON.stringify(m)!=e.m0;_sv154();if(XI.ed||!ch)return;it.meal=m;it.mealEd=1;render()};
+var _c154=xiCard;xiCard=function(it){const h=_c154(it),t=xiHome(it)&&it.meal?xiMealTxt(it.meal):'';return t?h.replace(/<\/div>\s*$/,()=>`<div style="font-size:.76rem">🍽 ${esc(t)}</div></div>`):h};
+var _run154=xiRun;xiRun=async function(){const l=XI.items.filter(it=>xiHome(it)&&it.meal&&(it.st=='ok'||xiDup(it)));await _run154();
+ for(const it of l){const id='d'+it.date,old=C.meals[id];if(old&&!it.mealEd)continue;const m=it.meal;
+  if(!xiMealTxt(m)){if(old&&old.src=='xls')await del('meals',id);continue}
+  await put('meals',id,{id,date:it.date,pid:m.pid,pid2:m.pid2,names:m.names,note:old&&old.note||'',src:old?old.src||'':'xls'})}};
+var _un154=xiUndo;xiUndo=async function(){for(const m of Object.values(C.meals))if(m.src=='xls')await del('meals',m.id);return _un154.apply(this,arguments)};
+VERS.unshift(['15.4','Import : qui fait le repas',['Les cuistots du fichier Excel sont repris pour les matchs à domicile.','Dans « Modifier », une ligne « Qui fait le repas ? » permet de les choisir. Ils sont enregistrés dans le calendrier des repas.']]);
+render();
+</script>
 </body>
 </html>
