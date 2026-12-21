@@ -3433,5 +3433,40 @@ function xiListHtml(){const c=XL[XI.list];if(!c)return'';const its=XI.items.filt
 var _sh144=xiSheetHtml;xiSheetHtml=function(){if(XI.list)setTimeout(()=>{const e=document.getElementById('xil');if(e)e.scrollTop=XI.ly||0});return xiListHtml()+_sh144()};
 var _xl144=xiList;xiList=function(k){XI.ly=0;_xl144(k)};
 </script>
+<script>
+/* v15.1 : ancien joueur, cellules Excel, reporté / annulé */
+const ST151={rep:'Reporté',ann:'Annulé'};
+var _om151=openMem;openMem=function(id){_om151(id);if(MF){MF.anc=!!(C.players[id]||{}).anc;render()}};
+var _sm151=saveMem;saveMem=function(){const f=MF,old=new Set(Object.keys(C.players));const r=_sm151.apply(this,arguments);
+ if(f&&!M){const id=f.id||Object.keys(C.players).find(i=>!old.has(i));if(id&&C.players[id])put('players',id,{...C.players[id],anc:!!f.anc})}return r};
+var _r151=render;render=function(){_r151.apply(this,arguments);if(M!='mem'||!MF||document.getElementById('anc151'))return;
+ const b=document.querySelector('[onclick*="saveMem"]');if(b)b.parentElement.insertAdjacentHTML('beforebegin',`<label id="anc151" style="display:flex;gap:10px;align-items:center;padding:10px 0"><input type="checkbox" style="width:20px;height:20px;flex:none" ${MF.anc?'checked':''} onchange="MF.anc=this.checked"> Ancien joueur FLPC</label>`)};
+plPage=function(){const ad=can('pl'),L=P();return `<button onclick="T='adm';render()" style="margin:8px 0">← Admin</button><h2>👥 Gestion des membres</h2>${ad?'<div class="c r"><button class="p" onclick="openMem()">Ajouter</button></div>':''}<div class="c">${L.map(p=>`<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--bd)">${pav(p,40)}<div style="flex:1;min-width:0"><b>${esc(p.name)}</b>${p.nick?` <span class="mu">« ${esc(p.nick)} »</span>`:''}${RB(p.id)}${lvl()>=2&&C.pins[p.id]?' 🔑':''} ${badg(p)}<div class="mu" style="font-size:.78rem">${p.anc?'<b>Ancien joueur FLPC</b> · ':''}${ROLES[typeof clubRole=='function'?clubRole(p):p.role]||LIC[p.lic]||'Rôle non défini'}${rkOf(p.id)!='j'?' · '+roleNK(p.id):''} · ${pstr(p)||'Poste non défini'}${p.num?' · n°'+esc(p.num):''}</div></div>${ad?`<button style="flex:none;font-size:.78rem" onclick="openMem('${p.id}')">Modifier</button>`:''}</div>`).join('')||'<span class="mu">Aucun membre.</span>'}</div><p class="mu" style="text-align:center">${L.length} membres · ${L.filter(p=>p.licv).length} licences validées</p>`};
+xiFree=it=>!!it.status||['o','e','t'].includes(it.typ);
+var _b151=xiBuild;xiBuild=function(){_b151();XI.items.forEach(it=>{it.d0=it.date;if(!it.date||!it.ign||it.ign=='Pas de match'||it.ign=='Entraînement')return;
+ const t=nrm([it.tl,it.t1,it.t2,it.opp,it.rem].join(' '));if(!/tourn|challenge|plateau|evenement|gala|soiree|assemblee/.test(t))return;
+ it.typ=/tourn|challenge|plateau/.test(t)?'t':'o';it.opp=it.opp||it.t1||it.t2||it.tl;it.loc=it.loc||XI.o.loc||'d';it.ign='';it.st=xiDup(it)?'skip':'pending'})};
+function xiWhere(it){const mp=XI.map,R=XI.rows;if(!R.length||!mp)return'';const ws=XI.wb&&XI.wb.Sheets[XI.wb.SheetNames[XI.si]],c0=ws&&ws['!ref']?XLSX.utils.decode_range(ws['!ref']).s.c:0,
+ v=(i,c)=>String(R[i][c]==null?'':R[i][c]).trim(),at=(i,c)=>xiL(c+c0)+(i+1+XI.off),first=it.ln-1-XI.off;if(!R[first])return'';
+ const rows=[first];if(mp.ply>=0&&!it.ign)for(let i=first+1;i<R.length&&(mp.date<0||!v(i,mp.date)||xiDate(R[i][mp.date])==it.d0);i++)rows.push(i);
+ const cells=ks=>ks.filter(k=>mp[k]>=0).map(k=>at(first,mp[k])).join(', '),out=[];
+ if(it.ign)out.push(esc(it.ign)+' : '+cells(/Date/.test(it.ign)?['date']:['typ','e1','e2','opp']));
+ else{if(!xiFree(it)&&(it.us==null||it.them==null))out.push('Score : '+(cells(['sc','g1','g2','us','them'])||'aucune colonne score'));
+  if(it.opp==XU)out.push('Adversaire : '+cells(['opp','e1','e2']));
+  const seen={};it.sc.concat(it.pas).forEach(z=>{if(xiChk(z).sure||seen[z.name])return;seen[z.name]=1;const f=[];rows.forEach(i=>['ply','b','d'].forEach(k=>{if(mp[k]>=0&&nrm(v(i,mp[k])).includes(nrm(z.name)))f.push(at(i,mp[k]))}));out.push(esc(z.name)+' : '+(f.join(', ')||'ligne '+it.ln))})}
+ return `<div style="font-size:.74rem;margin:6px 0;color:${out.length?'#b76e10':'#8a929a'}">📄 Feuille « ${esc(XI.wb?XI.wb.SheetNames[XI.si]:'')} », ligne ${it.ln}${out.map(x=>'<br>'+x).join('')}</div>`}
+var _c151=xiCard;xiCard=function(it){let h=_c151(it);if(it.status)h=h.replace(xiChip('Prêt','#4a6fd8'),xiChip(ST151[it.status],'#e8901c'));return h.replace(/<\/div>\s*$/,()=>xiWhere(it)+'</div>')};
+var _lh151=xiListHtml;xiListHtml=function(){return _lh151().replace(/<div style="display:flex;gap:8px;margin-top:8px"><button style="[^"]*" onclick="xiOpenAt\('([^']+)'/g,(m,id)=>xiWhere(xiI(id))+m)};
+var _ed151=xiEd;xiEd=function(id){_ed151(id);const it=xiI(id);if(it&&XI.ed){XI.ed.d.st=it.status||(it.rp?'rep':'');render()}};
+var _sh151=xiSheetHtml;xiSheetHtml=function(){let h=_sh151();const e=XI.ed;if(!e)return h;const st=e.d.st||'';
+ const pick=`<div style="display:flex;gap:6px">${[['','Normal'],['rep','Reporté'],['ann','Annulé']].map(([k,n])=>`<button class="${st==k?'p':''}" style="flex:1;font-size:.8rem" onclick="XI.ed.d.st='${k}';render()">${n}</button>`).join('')}</div>`+xiWhere(xiI(e.id));
+ h=h.replace('<div style="overflow-y:auto;padding:8px 16px 12px">',m=>m+pick);
+ return st?h.replace(/onclick="(?:xiGo\(1\)|xiEdSave\(\))">(?:Suivant|Enregistrer)</,'onclick="xiEdSave()">Enregistrer et valider<'):h};
+var _sv151=xiEdSave;xiEdSave=function(){const e=XI.ed,st=e.d.st||'',it=xiI(e.id);_sv151();if(XI.ed)return;it.status=st;it.rp=0;
+ if(st){Object.assign(it,{us:null,them:null,sc:[],pas:[],csc:0});it.st=xiDup(it)?'pending':'ok'}render()};
+var _run151=xiRun;xiRun=async function(){const l=XI.items.filter(it=>it.st=='ok'&&it.status);await _run151();for(const it of l){const m=xiEx(it);if(m)await put('matches',m.id,{...m,status:it.status})}};
+VERS.unshift(['15.1','Ancien joueur FLPC, cellules Excel, match reporté ou annulé',['Case « Ancien joueur FLPC » sur la fiche membre : les données sont conservées.','Bouton « Modifier » sur chaque ligne de la liste des membres.','Import : feuille, ligne et cellules à vérifier indiquées.','Import : Reporté ou Annulé, validé sans saisir de score.','Import : tournois et événements validables directement.']]);
+render();
+</script>
 </body>
 </html>
