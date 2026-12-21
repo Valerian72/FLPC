@@ -3095,7 +3095,9 @@ function xiNames(v){const out=[],txt=String(v==null?'':v);let csc=0;const hard=/
    items.push({name:lt,n:pend||1,k:pend?1:0});pend=0}
   items.forEach(it=>out.push({name:it.name,n:it.n}))});
  return{list:out,csc}}
-function xiFind(n){const q=nrm(String(n).replace(/\?/g,'')).replace(/\s+/g,' ').replace(/\.$/,'');if(!q)return null;const L=P(),
+const xiKey=n=>nrm(String(n).replace(/\?/g,'')).replace(/\s+/g,' ').replace(/\.$/,'').trim();
+const xiAl=q=>P().find(p=>(p.alias||[]).includes(q));
+function xiFind(n){const q=xiKey(n);if(!q)return null;const al=xiAl(q);if(al)return al;const L=P(),
  one=c=>c.length==1?c[0]:(c.length>1?{amb:c}:null),fa=p=>nrm(p.name).replace(/\s+/g,' ').split(' '),fn=p=>nrm(p.fn||fa(p)[0]),ln=p=>nrm(p.ln||fa(p).slice(1).join(' '));
  let c=L.filter(p=>nrm(p.name).replace(/\s+/g,' ')==q||nrm((p.fn||'')+' '+(p.ln||''))==q||nrm((p.ln||'')+' '+(p.fn||''))==q||(p.nick&&nrm(p.nick)==q));if(c.length)return one(c);
  const m=q.match(/^(\S+)\s+([a-z])$/);
@@ -3109,8 +3111,8 @@ const xiAdd=(arr,name,n)=>{name=String(name).replace(/\s+/g,' ').trim();if(!name
 function xiRes(n){const e=xiFind(n);if(e&&e.amb)return{k:'amb',l:e.amb.map(p=>p.name)};if(e)return{k:'ok',id:e.id,name:e.name};return{k:'new',name:xiTitle(String(n).replace(/\?/g,''))}}
 function xiEx(it){if(!it.date)return null;const exs=Object.values(C.matches).filter(m=>m.date==it.date&&!isNoM(m));return exs.find(m=>nrm(m.opp)==nrm(it.opp))||(exs.length==1&&(!it.opp||it.opp==XU)?exs[0]:null)}
 function xiDup(it){const e=xiEx(it);return !!(e&&played(e))}
-function xiCat(it){return it.ign?'ign':xiDup(it)?'dup':(it.us==null||it.them==null)?'alert':'ready'}
-function xiCan(it){return !!it.date&&it.us!=null&&it.them!=null&&!xiDup(it)}
+function xiCat(it){return it.ign?'ign':xiDup(it)?'dup':!xiFree(it)&&(it.us==null||it.them==null)?'alert':'ready'}
+function xiCan(it){return !!it.date&&(xiFree(it)||it.us!=null&&it.them!=null)&&!xiDup(it)}
 function xiBuild(){const rows=XI.rows,mp=XI.map,o=XI.o,items=[];XI.items=items;XI.ed=null;if(mp.date<0||!rows.length)return;
  const g=(r,k)=>mp[k]>=0?r[mp[k]]:'',sv=x=>String(x==null?'':x).trim(),ply=mp.ply>=0,two=mp.e1>=0&&mp.e2>=0,me=nrm(o.me),G=new Map(),cap=t=>t?t.charAt(0).toUpperCase()+t.slice(1).toLowerCase():'';let ff={date:null,opp:'',loc:null};
  const mk=(i,ds,x)=>Object.assign({id:'x'+i,ln:i+1+XI.off,date:ds,typ:'',tl:'',loc:null,opp:'',t1:'',t2:'',us:null,them:null,sp:null,rem:'',sc:[],csc:0,pas:[],st:'pending',ign:'',rp:0,cup:0},x||{});
@@ -3164,14 +3166,14 @@ function xiEdSave(){const e=XI.ed;if(!e)return;const it=xiI(e.id),d=e.d,ds=xiDat
 function xiAsk(){const n=XI.items.filter(it=>it.st=='ok').length;if(!n){toast('Aucun match sélectionné');return}ask('Importer '+n+' match(s) sélectionné(s) ?',xiRun)}
 async function xiRun(){const sel=XI.items.filter(it=>it.st=='ok'&&xiCan(it)),dupL=XI.items.filter(it=>xiDup(it)),rep={m:0,mu:0,ig:XI.items.filter(it=>it.st=='skip'&&!xiDup(it)).length,np:[],t:0,dup:dupL.map(it=>({d:it.date,o:it.opp}))},_r=render;render=()=>{};
  try{const pid={};
-  const gp=async n=>{const r=xiRes(n);if(r.k=='ok')return r.id;if(r.k!='new'||!XI.o.cp)return null;const k=nrm(r.name);if(pid[k])return pid[k];const id=uid()+(XIC++),p={id,name:r.name,fn:r.name,ln:'',nick:'',role:'',pos:'',pos2:'',num:'',licn:'',arr:'',licv:false,cot:false,src:'xls'};await _put('players',id,p);pid[k]=id;rep.np.push(r.name);return id};
+  const gp=async z=>{if(z.who=='skip')return null;if(z.who&&z.who!='new'&&C.players[z.who])return z.who;const r=z.who=='new'?{k:'new',name:xiTitle(z.name)}:xiRes(z.name);if(r.k=='ok')return r.id;if(r.k!='new'||!(XI.o.cp||z.who=='new'))return null;const k=nrm(r.name);if(pid[k])return pid[k];const id=uid()+(XIC++),p={id,name:r.name,fn:r.name,ln:'',nick:'',role:'',pos:'',pos2:'',num:'',licn:'',arr:'',licv:false,cot:false,src:'xls'};await _put('players',id,p);pid[k]=id;rep.np.push(r.name);return id};
   for(const it of sel){
-   if(it.opp&&it.opp!=XU&&!teamOf(it.opp)){const id=uid()+(XIC++);await _put('teams',id,{id,name:it.opp,addr:'',gps:'',rdv:'',hm:'',note:'',src:'xls'});rep.t++}
+   if(it.opp&&it.opp!=XU&&!['o','e'].includes(it.typ)&&!teamOf(it.opp)){const id=uid()+(XIC++);await _put('teams',id,{id,name:it.opp,addr:'',gps:'',rdv:'',hm:'',note:'',src:'xls'});rep.t++}
    const st={};
-   for(const z of it.sc){const id=await gp(z.name);if(!id)continue;const s=st[id]=st[id]||{};s.pl=1;if(z.n>0)s.b=(s.b||0)+z.n}
-   for(const z of it.pas){const id=await gp(z.name);if(!id)continue;const s=st[id]=st[id]||{};s.pl=1;s.d=(s.d||0)+z.n}
+   for(const z of it.sc){const id=await gp(z);if(!id)continue;const s=st[id]=st[id]||{};s.pl=1;if(z.n>0)s.b=(s.b||0)+z.n}
+   for(const z of it.pas){const id=await gp(z);if(!id)continue;const s=st[id]=st[id]||{};s.pl=1;s.d=(s.d||0)+z.n}
    const ex=xiEx(it),o=ex?{...ex}:{id:'xl'+uid()+(XIC++),date:it.date,opp:it.opp,mode:it.typ,loc:it.loc,time:'',place:'',rdv:'',rem:it.rem||'',src:'xls'};
-   o.us=it.us;o.them=it.them;o.ca=it.csc;o.st={...(ex&&ex.st||{}),...st};
+   if(it.edited){o.mode=it.typ;if(it.det)o.det=it.det;if(it.img)o.img=it.img}if(it.us!=null)o.us=it.us;if(it.them!=null)o.them=it.them;o.ca=it.csc;o.st={...(ex&&ex.st||{}),...st};
    await _put('matches',o.id,o);ex?rep.mu++:rep.m++}
  }finally{render=_r}
  accLog('a importé '+(rep.m+rep.mu)+' match(s) depuis Excel ('+XI.fn+')');XI.rep=rep;XI.items=[];XI.ed=null;render();scrollTo(0,0)}
@@ -3191,6 +3193,16 @@ function xiChips(it){const o=[];
   if(r.k=='ok')o.push(xiChip(lab,'#3c8f4d'));else if(r.k=='new')o.push(xiChip('＋ '+lab,'#4a6fd8'));else o.push(xiChip('⚠ '+lab,'#e8901c'))});
  if(it.csc)o.push(xiChip('CSC'+(it.csc>1?' x'+it.csc:''),'#8a929a'));
  return o.join('')}
+function xiAssocHtml(){const seen=new Map();
+ XI.items.filter(it=>!it.ign).forEach(it=>it.sc.concat(it.pas).forEach(z=>{const k=xiKey(z.name);if(k&&!seen.has(k))seen.set(k,z.name)}));
+ const rows=[...seen].map(([k,name])=>({k,name,al:xiAl(k),r:xiRes(name)})).filter(x=>x.al||x.r.k!='ok');XI.an=rows.map(x=>x.k);if(!rows.length)return'';
+ const L=P().slice().sort((a,b)=>a.name.localeCompare(b.name,'fr')),todo=rows.filter(x=>!x.al).length;
+ const line=(x,i)=>{const amb=x.r.k=='amb',none=amb?'Choisir (non importé)':XI.o.cp?'Créer un nouveau joueur':'Ne pas importer';
+  return `<div class="pl"><span style="min-width:0;overflow-wrap:anywhere"><b>${esc(x.name)}</b><br><span class="mu" style="font-size:.72rem">${x.al?'Associé':amb?'Ambigu':'Inconnu'}</span></span><select aria-label="Joueur pour ${esc(x.name)}" style="width:auto;max-width:62%" onchange="xiSetAl(${i},this.value)"><option value="">${none}</option>${L.map(p=>`<option value="${esc(p.id)}" ${x.al&&x.al.id==p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>`};
+ return `<details class="c" ${XI.ao===false?'':'open'} ontoggle="XI.ao=this.open" style="margin-top:12px"><summary style="font-weight:700;cursor:pointer">👥 Joueurs à associer (${todo})</summary><p class="mu" style="font-size:.76rem;margin:6px 0">Ton choix est mémorisé pour les prochains imports.</p>${rows.map(line).join('')}</details>`}
+async function xiSetAl(i,id){const k=XI.an[i],_r=render;render=()=>{};
+ try{for(const p of Object.values(C.players)){const had=(p.alias||[]).includes(k);if(had!=(p.id==id))await _put('players',p.id,{...p,alias:had?p.alias.filter(a=>a!=k):[...(p.alias||[]),k]})}}
+ finally{render=_r}render()}
 function xiCard(it){const cat=xiCat(it),ex=xiEx(it),has=it.us!=null&&it.them!=null,home=it.loc!='e',meN=XI.o.me||(C.config&&C.config.club&&C.config.club.name)||'Nous',isMe=n=>nrm(n)==nrm(meN);
  const L=it.ign?it.t1:(home?meN:it.opp),Rr=it.ign?it.t2:(home?it.opp:meN),tm=XT[it.typ],tcol=tm?tm[1]:'#8a929a';
  let badge,bd='1px solid var(--bd)',bg='var(--card)';
@@ -3237,10 +3249,11 @@ function xiPage(){const done=Object.values(C.matches).filter(m=>m.src=='xls').le
  const sb=(n,l,c)=>`<div style="flex:1;min-width:0;text-align:center;padding:9px 4px;border-radius:14px;background:${xiTint(c,.12)}"><div style="font-size:1.4rem;font-weight:800;color:${c}">${n}</div><div style="font-size:.68rem;font-weight:700;color:${c}">${l}</div></div>`;
  h+=`<div style="display:flex;gap:8px;margin:12px 0">${sb(ready,'Matchs prêts','#3c8f4d')}${sb(alert,'Alertes · sans score','#e8901c')}${sb(ign,'Lignes ignorées','#8a929a')}</div>`;
  h+=`<div style="display:flex;justify-content:space-between;font-size:.8rem;font-weight:700;margin-bottom:4px"><span>${treated} / ${its.length} traités</span><span style="color:var(--acd)">${pct}%</span></div><div style="height:8px;border-radius:8px;background:var(--bd);overflow:hidden"><div style="height:100%;width:${pct}%;background:var(--acd);border-radius:8px;transition:width .25s"></div></div>`;
+ h+=xiAssocHtml();
  const tabs=[['all','Tous',its.length],['pending','À valider',pend],['ok','Validés',okN],['skip','Ignorés',ign]];
  h+=`<div style="display:flex;gap:7px;overflow-x:auto;padding:12px 0 4px;scrollbar-width:none">${tabs.map(([k,l,n])=>`<button onclick="xiTab('${k}')" class="${XI.tab==k?'p':''}" style="white-space:nowrap;border-radius:99px;padding:7px 14px;font-weight:700;font-size:.82rem">${l} (${n})</button>`).join('')}</div>`;
  h+=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0 2px"><button onclick="xiAllOk()" style="color:var(--acd);border-color:${xiTint('#3c8f4d',.4)};background:${xiTint('#3c8f4d',.1)};font-weight:700;font-size:.82rem">✓ Tout valider les matchs prêts</button><button onclick="xiNone()" style="border:0;background:none;color:var(--mu);text-decoration:underline;font-size:.8rem;padding:6px">Tout décocher</button></div>`;
- h+=`<div class="mu" style="font-size:.72rem;margin:6px 0 0">＋ nouveau joueur ajouté à la liste · ⚠ prénom ambigu (non importé) · CSC : but contre son camp, sans joueur</div>`;
+ h+=`<div class="mu" style="font-size:.72rem;margin:6px 0 0">＋ nouveau joueur · ⚠ joueur à vérifier · CSC : but contre son camp, sans joueur</div>`;
  const list=its.filter(it=>XI.tab=='all'||it.st==XI.tab);
  h+=list.length?list.map(xiCard).join(''):`<p class="mu" style="text-align:center;margin:30px 0">${its.length?'Aucun match dans cet onglet.':'Aucune ligne exploitable : vérifie le mappage (colonne Date).'}</p>`;
  h+=`<div style="height:150px"></div><div style="position:fixed;left:0;right:0;bottom:calc(var(--xinav,64px) + env(safe-area-inset-bottom,0px));z-index:9;padding:8px 12px;background:var(--bg);box-shadow:0 -6px 18px rgba(20,30,20,.1)"><button class="p" ${okN?'':'disabled'} onclick="xiAsk()" style="width:100%;min-height:48px;border-radius:14px;font-weight:800;font-size:.95rem;${okN?'':'opacity:.55'}">📥 Importer les ${okN} match(s) sélectionné(s)</button></div>`;
@@ -3342,6 +3355,44 @@ function rmDraw(){if(!RM)return;const m=C.matches[RM.id];if(!m)return rmClose();
 {const _spR=statsPage;statsPage=function(m){const ed=can('stats'),o=ed&&typeof sdCard=='function'?sdCard(m):'';return vsTile(m)+(played(m)?rmRow(m):statsBlock(m))+o}}
 VERS.unshift(['14.2','Stats du match refaites : Face à, Résultat du match, buteurs et passeurs',['Fiche du match › Stats : la ligne « Face à » devient une petite tuile toujours visible, avec camembert victoires / nuls / défaites, buts pour et contre et différence.','Nouvelle ligne « Résultat du match » (après le match) : ouvre une page plein écran avec la flèche de retour en haut à gauche, la date, le stade, les deux équipes avec logo et score. Une ligne « Détails du match (optionnel) » mène à « Buteurs » et « Passeurs décisifs », avec en plus « Déroulé du match » quand le match a été suivi en direct. Les éditeurs ont un bouton « Modifier le score ».','Passeurs : le passeur de chaque but est affiché quand les buts ont été saisis en direct (liaison automatique but / passe). Sans saisie en direct, seul le nombre de passes par joueur est connu.','Les buts de l’équipe adverse ne sont plus affichés dans le déroulé du match ; seuls les buts contre son camp contre nous (CSC) restent visibles.']]);
 VERS.unshift(['14.3','Import Excel refait : validation par cartes, calendrier et historique retirés des Options',['Admin › Matchs › « Import de résultats (Excel) » : choisis un fichier .xls ou .xlsx ; mappage automatique des colonnes (modifiable), détection de ton équipe dans Équipe 1 / Équipe 2 pour déduire domicile ou extérieur, adversaire et ordre du score.','Les matchs s’affichent en cartes (date, type, DOM/EXT, score, résultat, buteurs, remarques) avec onglets Tous / À valider / Validés / Ignorés, progression, « Tout valider les matchs prêts » et « Tout décocher ». Chaque carte : Valider, Modifier (tiroir en bas pour corriger date, type, lieu, scores, buteurs, remarques) ou Ignorer.','Barre fixe « Importer les X matchs sélectionnés », puis rapport : matchs importés, lignes ignorées, joueurs ajoutés, doublons évités (date + adversaire). Les CSC ne créent pas de joueur. Bouton « Annuler les imports Excel » conservé.','Options : « Calendrier des matchs » et « Historique des matchs » retirés (doublons avec l’onglet Matchs). Admin › Matchs : calendrier des matchs, calendrier des repas, import.']]);
+VERS.unshift(['14.4','Import Excel : association des diminutifs',['Nouvelle carte « Joueurs à associer » : relie un diminutif ou un prénom ambigu à un joueur existant, avant l’import.','Le choix est mémorisé pour les imports suivants.','« Modifier » s’ouvre en fenêtre centrée, en 4 étapes, avec contrôle des buteurs et passeurs.']]);
+</script>
+<script>
+/* v14.4 : assistant « Modifier » et contrôle des joueurs */
+function xiFree(it){return !!it.edited&&(it.typ=='o'||it.typ=='e')}
+XT.o=['Autre événement','#8a929a'];
+function xiChk(z){if(z.who)return{sure:1,v:z.who};const r=xiRes(z.name),k=xiKey(z.name);
+ if(r.k!='ok')return{sure:0,v:'',why:r.k=='amb'?'Plusieurs joueurs possibles':'Joueur inconnu'};
+ const p=C.players[r.id],sure=(p.alias||[]).includes(k)||[p.name,p.nick,p.fn,String(p.name).split(' ')[0]].some(x=>x&&nrm(x)==k);
+ return{sure:sure?1:0,v:r.id,why:'À vérifier'}}
+const xiDoubt=it=>it.sc.concat(it.pas).some(z=>!xiChk(z).sure);
+var _ok144=xiOk;xiOk=function(id){const it=xiI(id);if(it.st!='ok'&&xiCan(it)&&xiDoubt(it)){xiEd(id);XI.ed.s=it.sc.some(z=>!xiChk(z).sure)?2:3;render();toast('Vérifie les joueurs signalés');return}_ok144(id)};
+var _all144=xiAllOk;xiAllOk=function(){const d=XI.items.filter(it=>it.st=='pending'&&xiDoubt(it));_all144();d.forEach(it=>it.st='pending');if(d.length)toast(d.length+' match(s) à vérifier (joueurs)');render()};
+xiEd=function(id){const it=xiI(id),cp=a=>a.map(z=>({...z}));XI.ed={id,s:0,d:{date:it.date||'',typ:it.typ||'a',loc:it.loc||XI.o.loc||'d',opp:!it.opp||it.opp==XU||it.ign?'':it.opp,det:it.det||'',img:it.img||'',us:it.us??'',them:it.them??'',rem:it.rem||'',csc:it.csc||0,sc:cp(it.sc),pas:cp(it.pas)}};render()};
+function xiGo(n){XI.ed.s+=n;render()}
+function xiSet(k,v){XI.ed.d[k]=v;render()}
+function xiWho(l,i,v){const z=XI.ed.d[l][i];z.who=v;render()}
+function xiNb(l,i,n){const z=XI.ed.d[l][i];z.n=Math.max(1,(z.n||1)+n);render()}
+function xiPlus(l,id){const p=C.players[id];if(p)XI.ed.d[l].push({name:p.name,n:1,who:id});render()}
+function xiImg(i){const f=i.files[0];if(!f)return;const im=new Image();im.onload=()=>{const k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);xiSet('img',c.toDataURL('image/jpeg',.8))};im.src=URL.createObjectURL(f)}
+xiEdSave=function(){const e=XI.ed,d=e.d,it=xiI(e.id),ds=xiDate(d.date);if(!ds){toast('Date invalide');return}
+ Object.assign(it,{date:ds,typ:d.typ,loc:d.loc,opp:String(d.opp).trim()||XU,det:d.det.trim(),img:d.img,us:xiInt(d.us),them:xiInt(d.them),rem:d.rem.trim(),csc:+d.csc||0,sc:d.sc,pas:d.pas,sp:null,cup:0,ign:'',edited:1});
+ ['sc','pas'].forEach(l=>d[l].forEach(z=>{if(z.who)XI.items.forEach(o=>o[l].forEach(y=>{if(!y.who&&xiKey(y.name)==xiKey(z.name)&&!xiChk(y).sure)y.who=z.who}))}));
+ if(it.st=='skip')it.st='pending';XI.ed=null;toast('Match modifié');render()};
+xiSheetHtml=function(){const e=XI.ed;if(!e)return'';const d=e.d,s=e.s,F=(l,x)=>`<div class="mf"><label>${l}</label>${x}</div>`,
+ inp=(k,a)=>`<input ${a||''} value="${esc(String(d[k]))}" oninput="XI.ed.d.${k}=this.value">`,L=P().slice().sort((a,b)=>a.name.localeCompare(b.name,'fr')),
+ opts=v=>L.map(p=>`<option value="${esc(p.id)}" ${v==p.id?'selected':''}>${esc(p.name)}</option>`).join('');
+ const players=l=>d[l].map((z,i)=>{const c=xiChk(z);return `<div style="border:1.5px solid ${c.sure?'var(--bd)':'#e8901c'};border-radius:12px;padding:8px;margin-bottom:8px"><div style="display:flex;align-items:center;gap:6px"><b style="flex:1;min-width:0">${esc(z.name)}</b><button onclick="xiNb('${l}',${i},-1)">−</button><b>${z.n||1}</b><button onclick="xiNb('${l}',${i},1)">+</button></div>${c.sure?'':`<div style="color:#e8901c;font-size:.76rem;font-weight:700;margin:4px 0">⚠ ${c.why}</div>`}<select onchange="xiWho('${l}',${i},this.value)" style="margin-top:6px"><option value="">Choisir…</option><option value="new" ${c.v=='new'?'selected':''}>＋ Créer le joueur « ${esc(xiTitle(z.name))} »</option><option value="skip" ${c.v=='skip'?'selected':''}>Ne pas importer</option>${opts(c.v)}</select>${!c.sure&&c.v?`<button onclick="xiWho('${l}',${i},'${c.v}')" style="width:100%;margin-top:6px">✓ Valider ${esc(C.players[c.v].name)}</button>`:''}</div>`}).join('')+`<select onchange="xiPlus('${l}',this.value)"><option value="">＋ Ajouter un joueur…</option>${opts()}</select>`;
+ const pages=[['Comment l’appeler ?',()=>F('Type',`<select onchange="xiSet('typ',this.value)">${Object.entries(EVT).map(([k,v])=>`<option value="${k}" ${d.typ==k?'selected':''}>${v[0]}</option>`).join('')}</select>`)+F(d.typ=='o'||d.typ=='e'?'Nom de l’événement':'Adversaire',inp('opp','placeholder="Ex : Soirée du club"'))+(d.typ=='o'?F('Détail (facultatif)',inp('det','placeholder="Ex : Assemblée générale…"'))+F('Image de la tuile (facultatif)',`<div style="aspect-ratio:300/80;border-radius:12px;background:var(--bg) center/cover ${d.img?`url('${d.img}')`:''};border:1px solid var(--bd);display:flex;align-items:center;justify-content:center">${d.img?'':'<span class="mu" style="font-size:.8rem">Image automatique</span>'}</div><button style="width:100%;margin-top:8px" onclick="document.getElementById('xiimg').click()">Choisir une image</button><input id="xiimg" type="file" accept="image/*" hidden onchange="xiImg(this)">${d.img?`<button style="width:100%;margin-top:6px" onclick="xiSet('img','')">Retirer</button>`:''}`):'')],
+  ['Quand et quel score ?',()=>F('Date',inp('date','type="date"'))+F('Lieu',`<select onchange="XI.ed.d.loc=this.value"><option value="d">Domicile</option><option value="e" ${d.loc=='e'?'selected':''}>Extérieur</option></select>`)+F('Nos buts',inp('us','type="number" min="0"'))+F('Buts adverses',inp('them','type="number" min="0"'))+F('Remarques',inp('rem'))],
+  ['Qui a marqué ?',()=>players('sc')+F('Buts contre son camp (CSC)',inp('csc','type="number" min="0"'))],
+  ['Qui a fait les passes ?',()=>players('pas')]];
+ const B='min-height:46px;border-radius:14px;font-weight:700';
+ return `<div style="position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,20,15,.55)"><div style="width:100%;max-width:420px;max-height:88%;display:flex;flex-direction:column;background:var(--card);border-radius:20px;overflow:hidden"><div style="padding:14px 16px 0"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:1.1rem">Modifier le match</b><button aria-label="Fermer" onclick="xiEdClose()" style="border-radius:99px;width:36px;height:36px;padding:0">✕</button></div><div style="display:flex;align-items:center;gap:10px;margin:10px 0"><div style="flex:1;height:6px;border-radius:6px;background:var(--bd)"><div style="width:${(s+1)*25}%;height:6px;border-radius:6px;background:var(--acd)"></div></div><span class="mu" style="font-size:.76rem">Étape ${s+1} sur 4</span></div><b style="font-size:1.2rem">${pages[s][0]}</b></div><div style="overflow-y:auto;padding:8px 16px 12px">${pages[s][1]()}</div><div style="display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--bd)"><button style="${B}" onclick="${s?'xiGo(-1)':'xiEdClose()'}">${s?'Retour':'Annuler'}</button><button class="p" style="flex:1;${B}" onclick="${s<3?'xiGo(1)':'xiEdSave()'}">${s<3?'Suivant':'Enregistrer'}</button></div></div></div>`};
+xiChips=function(it){const o=it.sc.map(z=>{const c=xiChk(z),lab=esc(z.name)+(z.n>1?' x'+z.n:'');
+ if(c.v=='skip')return xiChip(lab+' (non importé)','#8a929a');if(!c.sure)return xiChip('⚠ '+lab,'#e8901c');
+ return c.v=='new'?xiChip('＋ '+lab,'#4a6fd8'):xiChip(esc(C.players[c.v]?.name||z.name)+(z.n>1?' x'+z.n:''),'#3c8f4d')});
+ if(it.csc)o.push(xiChip('CSC'+(it.csc>1?' x'+it.csc:''),'#8a929a'));return o.join('')};
 </script>
 </body>
 </html>
