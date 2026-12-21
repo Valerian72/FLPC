@@ -3479,5 +3479,28 @@ var _run152=xiRun;xiRun=async function(){const l=XI.items.filter(it=>it.st=='ok'
 VERS.unshift(['15.2','Import : ligne Info',['Dans « Modifier », une ligne Info permet de noter la cause d’un report ou d’une annulation. Elle remplace le champ Remarques et s’affiche sur la fiche du match.']]);
 render();
 </script>
+<script>
+/* v15.3 : mêmes types à l'import qu'à la création d'un match */
+const NM153={nm:'Pas de match',ex:'Exempt (championnat)'};
+if(!XT.h)XT.h=[(EVT.h||['Handball loisir'])[0],'#3c8f4d'];
+xiFree=it=>!!it.status||['o','e','t','h'].includes(it.typ);
+var _ed153=xiEd;xiEd=function(id){_ed153(id);const it=xiI(id);if(it&&it.nm&&XI.ed){XI.ed.d.typ=it.nm;render()}};
+var _sh153=xiSheetHtml;xiSheetHtml=function(){let h=_sh153();const e=XI.ed;if(!e)return h;const t=e.d.typ;
+ h=h.replace(/(<select onchange="xiSet\('typ',this\.value\)">[\s\S]*?)<\/select>/,(m,a)=>a+Object.entries(NM153).map(([k,n])=>`<option value="${k}" ${t==k?'selected':''}>${n}</option>`).join('')+'</select>');
+ if(!NM153[t])return h;
+ if(!e.s)h=h.replace(/(<\/select><\/div>)<div class="mf">[\s\S]*?<\/div>/,'$1');
+ return h.replace(/onclick="(?:xiGo\(1\)|xiEdSave\(\))">(?:Suivant|Enregistrer)</,'onclick="xiEdSave()">Enregistrer et valider<')};
+var _sv153=xiEdSave;xiEdSave=function(){const e=XI.ed,t=e.d.typ,it=xiI(e.id),nm=NM153[t]?t:'';
+ if(nm)Object.assign(e.d,{typ:'o',opp:'Pas de match',us:'',them:'',sc:[],pas:[],csc:0,det:''});else if(it.nm&&e.d.opp=='Pas de match')e.d.opp='';
+ _sv153();if(XI.ed){e.d.typ=t;return}it.nm=nm;if(nm)it.st=xiDup(it)?'skip':'ok';render()};
+var _dup153=xiDup;xiDup=function(it){return it.nm?Object.values(C.matches).some(m=>m.date==it.date&&isNoM(m)):_dup153(it)};
+var _c153=xiCard;xiCard=function(it){const h=_c153(it);return it.nm?h.replace(xiChip(XT.o[0],XT.o[1]),xiChip(NM153[it.nm],XT.o[1])):h};
+var _run153=xiRun;xiRun=async function(){const sel=XI.items.filter(it=>it.st=='ok'&&xiCan(it)),had=new Set(Object.keys(C.teams));await _run153();
+ for(const it of sel.filter(i=>i.nm)){const m=Object.values(C.matches).find(m=>m.date==it.date&&isNoM(m)&&m.src=='xls');if(m)await put('matches',m.id,{...m,ex:it.nm=='ex',rem:it.rem||''})}
+ const ev=new Set(sel.filter(i=>i.typ=='t'||i.typ=='h').map(i=>nrm(i.opp))),real=new Set(sel.filter(i=>!['t','h','o','e'].includes(i.typ)).map(i=>nrm(i.opp)));
+ for(const t of Object.values(C.teams))if(!had.has(t.id)&&ev.has(nrm(t.name))&&!real.has(nrm(t.name)))await del('teams',t.id)};
+VERS.unshift(['15.3','Import : tous les types de match',['« Modifier » propose la même liste de types que la création d’un match, avec « Pas de match » et « Exempt (championnat) ».']]);
+render();
+</script>
 </body>
 </html>
