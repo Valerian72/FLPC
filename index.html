@@ -3528,5 +3528,39 @@ VERS.unshift(['15.4','Import : qui fait le repas',['Les cuistots du fichier Exce
 VERS.unshift(['15.5','Import : « Modifier » répare les matchs à domicile',['Le bouton « Modifier » ouvre de nouveau les matchs à domicile.']]);
 render();
 </script>
+<script>
+/* 15.6 : une ligne par saison importée depuis Excel, sur la page Import */
+function xiSeasonRows(){const by={};for(const m of Object.values(C.matches))if(m.src=='xls'&&m.date)(by[seas(m.date)]=by[seas(m.date)]||[]).push(m);
+ const li=(a,b)=>`<div class="pl"><span>${a}</span><b>${b}</b></div>`;
+ return Object.keys(by).sort().map(k=>{const L=by[k],lab=k.slice(0,5)+k.slice(7),games=L.filter(m=>!['o','e'].includes(m.mode)),
+  types=[['c','championnat','championnat'],['a','amical','amicaux'],['k','coupe','coupes'],['t','tournoi','tournois'],['f','foot à 5','foot à 5'],['n','entre nous','entre nous']].map(([t,un,pl])=>{const n=games.filter(m=>(m.mode||'a')==t).length;return n?n+' '+(n>1?pl:un):''}).filter(Boolean).join(' · '),
+  off=L.filter(m=>m.mode=='o').length,meals=Object.values(C.meals).filter(x=>x.src=='xls'&&x.date&&seas(x.date)==k).length,
+  res=games.filter(m=>m.us!=null&&m.them!=null).length,opps=new Set(games.map(m=>nrm(m.opp||'')).filter(o=>o&&o!=nrm(XU))).size;
+  return `<details class="c xiSeason" style="margin-top:14px"><summary style="font-weight:600;cursor:pointer">📅 ${k=='2026-2027'?'Fichier Excel':'Calendrier'} ${lab} (import déjà fait)</summary><div class="c" style="margin-top:8px"><b>📥 Import par fichier ${lab}</b><p class="mu" style="margin:4px 0 8px">Matchs de la saison importés depuis Excel</p>${li('📅 Matchs',games.length+(types?' ('+types+')':''))}${li('🚫 Pas de match / exempt',off)}${li('🍽 Repas avec cuistots',meals)}${li('🏆 Résultats déjà joués',res)}${li('🏟 Équipes adverses',opps)}</div></details>`}).join('')}
+const _v156=xiPage;xiPage=function(){return _v156.apply(this,arguments).replace('<details class="c" style="margin-top:14px">',m=>xiSeasonRows()+m)};
+VERS.unshift(['15.6','Import : une ligne par saison importée par fichier',['La page Import affiche une ligne dépliable pour chaque saison importée depuis Excel (par exemple 2025-26), avec le détail des matchs, repas, résultats et équipes.']]);
+render();
+</script>
+<script>
+/* 15.7 : « Import Calendrier / score », deux choix, un seul bouton de fichier */
+XI.kind=XI.kind||'cal';
+function xiKind(k){XI.kind=k;render();scrollTo(0,0)}
+const XIK={cal:{tab:'📅 Calendrier',title:'Import calendrier',txt:'Dates, adversaires, domicile ou extérieur et cuistots. Les matchs à venir sans score sont acceptés.'},
+ res:{tab:'🏆 Anciens résultats',title:'Import anciens résultats',txt:'Scores, buteurs et passeurs d’une saison passée. Ils remplissent les statistiques.'}};
+/* En mode calendrier, un match sans aucun score est prêt à être validé */
+const _free157=xiFree;xiFree=function(it){return _free157(it)||(XI.kind=='cal'&&it.us==null&&it.them==null)};
+const _page157=xiPage;xiPage=function(){
+ if(XI.wb||XI.rep)return _page157.apply(this,arguments).replace('>Import Excel</div>','>'+XIK[XI.kind].title+'</div>');
+ const k=XI.kind,K=XIK[k],done=Object.values(C.matches).filter(m=>m.src=='xls').length;
+ const head=`<div style="position:sticky;top:0;z-index:6;background:var(--bg);margin:-12px calc(-1*max(12px,env(safe-area-inset-right,0px))) 0 calc(-1*max(12px,env(safe-area-inset-left,0px)));padding:calc(env(safe-area-inset-top,0px) + 10px) max(12px,env(safe-area-inset-right,0px)) 10px max(12px,env(safe-area-inset-left,0px));box-shadow:0 1px 0 var(--bd)"><div style="display:flex;align-items:center;gap:8px"><button onclick="T='adm';render();scrollTo(0,0)" style="white-space:nowrap">← Admin</button><div style="font-weight:800;font-size:1.15rem">Import Calendrier / score</div></div><div class="mseg" role="tablist" style="display:flex;gap:4px;margin-top:10px;padding:4px;border-radius:14px;background:var(--bd)">${Object.entries(XIK).map(([x,v])=>`<button role="tab" aria-selected="${x==k}" class="xiKindBtn" onclick="xiKind('${x}')" style="${x==k?'background:var(--card);color:var(--acd);font-weight:800':''}">${v.tab}</button>`).join('')}</div><input id="xif" type="file" accept=".xlsx,.xls,.xlsm,.csv" style="display:none" onchange="xiFile(this)"></div>`;
+ const pick=`<div class="c" style="margin-top:12px"><b>${K.title}</b><p class="mu" style="margin:6px 0 12px">${K.txt}</p><button class="p" style="width:100%;min-height:48px" onclick="document.getElementById('xif').click()">📂 Choisir un fichier Excel</button></div>`;
+ const past=k=='res'?xiSeasonRows():`<details class="c" style="margin-top:14px"><summary style="font-weight:600;cursor:pointer">📅 Calendrier 2026-27 (import déjà fait)</summary><div style="margin-top:8px">${impBody()}</div></details>`;
+ const undo=done?`<button onclick="ask('Retirer les ${done} match(s) importés depuis Excel, calendrier et résultats compris ?',xiUndo)" style="width:100%;min-height:42px;margin-top:22px;border:0;background:none;color:var(--rd);font-size:.85rem">↩ Annuler tous les imports Excel (${done} match(s))</button>`:'';
+ return head+pick+past+undo};
+const _adm157=admPage;admPage=function(){return _adm157.apply(this,arguments).replace('Import de résultats (Excel)','Import Calendrier / score')};
+BAND_T.imp='Import Calendrier / score';
+VERS.unshift(['15.7','Import Calendrier / score : deux choix',['La page s’appelle « Import Calendrier / score » et propose deux choix : Calendrier ou Anciens résultats.','Un seul bouton pour choisir le fichier.','En mode Calendrier, les matchs sans score peuvent être validés.']]);
+render();
+</script>
 </body>
 </html>
