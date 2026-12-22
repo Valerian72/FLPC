@@ -3562,5 +3562,58 @@ BAND_T.imp='Import Calendrier / score';
 VERS.unshift(['15.7','Import Calendrier / score : deux choix',['La page s’appelle « Import Calendrier / score » et propose deux choix : Calendrier ou Anciens résultats.','Un seul bouton pour choisir le fichier.','En mode Calendrier, les matchs sans score peuvent être validés.']]);
 render();
 </script>
+<script>
+/* 15.8 : annulation d'un import vers une corbeille dédiée, restaurable */
+let CFL=null;
+const _ask158=ask;ask=function(msg,fn){CFL=null;return _ask158(msg,fn)};
+function askL(msg,label,fn){_ask158(msg,fn);CFL=label;render()}
+const _md158=modal;modal=function(){const h=_md158();return M=='cf'&&CFL?h.replace('>Confirmer</button>','>'+CFL+'</button>'):h};
+/* Copie d'abord tout dans la corbeille, puis supprime. Rien n'est supprimé si la copie échoue. */
+async function impToTrash(list,label){
+ if(lvl()<2)return toast('Droit non accordé');
+ if(!list.length)return toast('Rien à supprimer');
+ const batch=uid(),at=Date.now(),docs=list.map(([col,item],i)=>({id:'imp_'+batch+'_'+i,kind:'imp',batch,label,col,item:JSON.parse(JSON.stringify(item)),key:item.id,at,by:ME||''}));
+ docs.forEach(d=>C.trash[d.id]=d);saveLocal();
+ if(db)try{await Promise.all(docs.map(d=>db.collection('trash').doc(d.id).set(d)))}catch(e){docs.forEach(d=>delete C.trash[d.id]);saveLocal();render();return toast('Corbeille inaccessible : rien n’a été supprimé')}
+ const _r=render;render=()=>{};
+ try{for(const d of docs)await _del(d.col,d.key)}finally{render=_r}
+ accLog('a mis en corbeille : '+label);XI.rep=null;IMP=null;render();toast('Import placé dans la corbeille')}
+xiUndo=async function(){
+ const ms=Object.values(C.matches),keep=ms.filter(m=>m.src!='xls'),used=new Set();keep.forEach(m=>Object.keys(m.st||{}).forEach(k=>used.add(k)));
+ const L=[...ms.filter(m=>m.src=='xls').map(x=>['matches',x]),...Object.values(C.meals).filter(x=>x.src=='xls').map(x=>['meals',x]),
+  ...Object.values(C.players).filter(p=>p.src=='xls'&&!used.has(p.id)).map(x=>['players',x]),
+  ...Object.values(C.teams).filter(t=>t.src=='xls'&&!keep.some(m=>nrm(m.opp)==nrm(t.name))).map(x=>['teams',x])];
+ return impToTrash(L,'Import Excel')};
+unimportCal=async function(){
+ const L=[...Object.values(C.matches).filter(m=>m.src=='cal2627'&&!played(m)).map(x=>['matches',x]),...Object.values(C.meals).filter(x=>x.src=='cal2627').map(x=>['meals',x])];
+ return impToTrash(L,'Calendrier 2026-27')};
+function xiUndoAsk(){const n=Object.values(C.matches).filter(m=>m.src=='xls').length;askL('Supprimer les '+n+' match(s) importés depuis Excel ? Ils iront dans la corbeille des imports.','Supprimer',xiUndo)}
+function calUndoAsk(){askL('Supprimer les matchs et repas du calendrier 2026-27 ? Les matchs déjà joués sont conservés.','Supprimer',unimportCal)}
+function impBatches(){const B={};Object.values(C.trash||{}).filter(x=>x&&x.kind=='imp').forEach(x=>(B[x.batch]=B[x.batch]||[]).push(x));return Object.entries(B).sort((a,b)=>b[1][0].at-a[1][0].at)}
+function impCount(L){return [['matches','match(s)'],['meals','repas'],['players','joueur(s)'],['teams','équipe(s)']].map(([c,l])=>{const n=L.filter(x=>x.col==c).length;return n?n+' '+l:''}).filter(Boolean).join(' · ')}
+async function impRestore(batch){
+ if(lvl()<2)return toast('Droit non accordé');
+ const L=Object.values(C.trash||{}).filter(x=>x&&x.kind=='imp'&&x.batch==batch),done=[];let skip=0;
+ const _r=render;render=()=>{};
+ try{for(const d of L){
+   const there=C[d.col][d.key]||(d.col=='matches'&&Object.values(C.matches).some(m=>m.date==d.item.date&&nrm(m.opp||'')==nrm(d.item.opp||'')));
+   if(there){skip++;continue}
+   await put(d.col,d.key,d.item);done.push(d.id)}
+  for(const id of done)await del('trash',id)}finally{render=_r}
+ accLog('a restauré un import depuis la corbeille');render();toast(skip?done.length+' élément(s) restauré(s), '+skip+' déjà présent(s) laissé(s) en corbeille':'Import restauré')}
+async function impPurge(batch){if(lvl()<2)return;const ids=Object.values(C.trash||{}).filter(x=>x&&x.kind=='imp'&&x.batch==batch).map(x=>x.id);for(const id of ids)await del('trash',id);toast('Supprimé définitivement')}
+function impRestoreAsk(b){askL('Restaurer cet import ?','Restaurer',()=>impRestore(b))}
+function impPurgeAsk(b){askL('Supprimer définitivement cet import ? Action irréversible.','Supprimer',()=>impPurge(b))}
+function impTrashHtml(){const B=impBatches();if(!B.length)return'';
+ return `<details class="c xiTrash" style="margin-top:14px" open><summary style="font-weight:600;cursor:pointer">🗑 Corbeille des imports (${B.length})</summary>${B.map(([b,L])=>`<div style="padding:12px 0 2px;border-top:1px solid var(--bd);margin-top:10px"><b>${esc(L[0].label)}</b><div class="mu" style="font-size:.8rem">${impCount(L)}<br>supprimé le ${new Date(L[0].at).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</div><div class="r" style="margin-top:8px"><button class="p" onclick="impRestoreAsk('${b}')">♻️ Restaurer</button><button onclick="impPurgeAsk('${b}')" style="color:var(--rd)">Supprimer définitivement</button></div></div>`).join('')}</details>`}
+const _page158=xiPage;xiPage=function(){let h=_page158.apply(this,arguments)
+  .replace(/ask\('Retirer les \d+ match\(s\) importés[^"]*?',xiUndo\)/g,'xiUndoAsk()')
+  .replace(/ask\('Retirer les matchs et repas importés[^"]*?',unimportCal\)/g,'calUndoAsk()');
+ return XI.wb||XI.rep?h:h+impTrashHtml()};
+/* « Vider la corbeille » des matchs ne touche pas aux imports */
+trashEmpty=function(){ask('Vider toute la corbeille ? Cette action est définitive.',()=>{Object.entries(C.trash||{}).forEach(([k,x])=>{if(!x||x.kind!='imp')del('trash',k)})})};
+VERS.unshift(['15.8','Import : corbeille des imports',['Annuler un import demande une confirmation puis place les données dans la corbeille des imports.','Chaque import supprimé peut être restauré, après confirmation, ou supprimé définitivement.']]);
+render();
+</script>
 </body>
 </html>
