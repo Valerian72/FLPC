@@ -3667,5 +3667,71 @@ const _r160=render;render=function(){const r=_r160.apply(this,arguments);
 VERS.unshift(['16.0','Membres : statut joueur à cocher, nouveaux compteurs',['La fiche membre propose « Statut joueur » avec plusieurs choix ; le rôle sert aux droits dans l’appli.','La page Équipe compte les joueurs FLPC, externes, coachs, dirigeants et anciens.']]);
 render();
 </script>
+<script>
+/* 16.1 : Équipe en consultation, Membres (Admin) en gestion, nouvelle page Stats */
+delete STA.ext;
+const _stOf=stOf;stOf=p=>[...new Set(_stOf(p).map(k=>k=='ext'?'occ':k))];
+var PLA=false,LASTT=T;
+const has161=(p,f)=>f=='all'||(f=='anc'?!!p.anc:!p.anc&&(f=='staff'?['coach','dir']:[f]).some(k=>stOf(p).includes(k)));
+const yrs161=p=>p.d1||p.d2?(p.d1||'?')+' – '+(p.d2||'?'):'';
+function box161(h){let o=document.getElementById('box161');if(!o){o=document.createElement('div');o.id='box161';document.body.appendChild(o)}
+ o.style.cssText='position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px';
+ o.onclick=e=>{if(e.target==o)o.remove()};
+ o.innerHTML=`<div role="dialog" aria-modal="true" style="background:var(--card);border-radius:16px;padding:16px;width:100%;max-width:340px;max-height:80vh;overflow:auto">${h}<button style="width:100%;margin-top:12px" onclick="document.getElementById('box161').remove()">Fermer</button></div>`}
+function recap161(id){const p=C.players[id],x=rank(Object.values(C.matches).filter(played)).find(r=>r.n==p.name)||{m:0,b:0,d:0};
+ box161(`<div style="text-align:center">${pav(p,64)}<div><b>${esc(p.name)}</b></div>${p.anc&&yrs161(p)?`<div class="mu">${esc(yrs161(p))}</div>`:''}</div><div style="display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin-top:12px">${[[x.m,'Matchs'],[x.b,'Buts'],[x.d,'Passes dé']].map(([v,l])=>`<div><b style="font-size:1.5rem;display:block">${v}</b><span class="mu" style="font-size:.75rem">${l}</span></div>`).join('')}</div>`)}
+plPage=function(){const ad=PLA&&can('pl'),L=P();
+ const chip=(t,c)=>`<span style="font-size:.72rem;font-weight:600;padding:2px 9px;border-radius:99px;background:${c?'rgba(22,163,74,.14)':'var(--bd)'};color:${c||'inherit'}">${esc(t)}</span>`;
+ const F=[['all','Total'],['flpc','Joueurs'],['occ','Occasion­nels'],['staff','Coachs / Dirigeants'],['anc','Anciens']];
+ const tiles=F.map(([f,l])=>`<button onclick="plSet('${f}')" aria-pressed="${PLF==f}" style="min-width:0;padding:6px 1px;border-radius:10px;background:var(--card);border:1.5px solid ${PLF==f?'var(--acd)':'var(--bd)'};display:flex;flex-direction:column;align-items:center"><b style="font-size:1.05rem">${L.filter(p=>has161(p,f)).length}</b><span class="mu" style="font-size:.6rem;line-height:1.15">${l}</span></button>`).join('');
+ const cards=L.map(p=>{const names=stOf(p).map(k=>STA[k]).filter(Boolean),go=ad?`openMem('${p.id}')`:`recap161('${p.id}')`;
+  return `<div class="c plCard" data-cat="${F.map(x=>x[0]).filter(f=>has161(p,f)).join(' ')}" data-q="${esc(nrm([p.name,p.nick,...names].join(' ')))}" role="button" tabindex="0" onclick="${go}" onkeydown="if(event.key=='Enter')${go}" style="display:flex;align-items:center;gap:12px;margin:8px 0;padding:12px;cursor:pointer">${pav(p,44)}<div style="flex:1;min-width:0"><b>${esc(p.name)}</b>${ad&&p.email?`<div class="mu" style="font-size:.78rem;overflow:hidden;text-overflow:ellipsis">${esc(p.email)}</div>`:''}<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px">${p.anc?chip('Ancien joueur')+(yrs161(p)?chip(yrs161(p)):''):names.map(n=>chip(n)).join('')+chip('● Actif','#16a34a')}</div></div><span class="mu">›</span></div>`}).join('');
+ setTimeout(plFilter,0);
+ return `<div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0"><div class="mu">${L.length} membres</div>${ad?'<button class="p" aria-label="Ajouter un membre" onclick="openMem()" style="flex:none;width:44px;height:44px;border-radius:50%;font-size:1.5rem;padding:0">+</button>':''}</div><div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px">${tiles}</div><input type="search" aria-label="Rechercher un membre" placeholder="🔍 Rechercher un membre…" value="${esc(PLQ)}" oninput="PLQ=this.value;plFilter()" style="width:100%;margin:10px 0 2px">${cards}<div id="plVide" class="c mu" style="display:none;text-align:center">Aucun membre trouvé.</div>`};
+const _om161=openMem;openMem=function(id){_om161(id);if(MF){const p=C.players[id]||{};MF.d1=p.d1||'';MF.d2=p.d2||'';render()}};
+const _sm161=saveMem;saveMem=function(){const f=MF,old=new Set(Object.keys(C.players)),r=_sm161.apply(this,arguments);if(M=='mem')return r;
+ const id=f.id||Object.keys(C.players).find(k=>!old.has(k));if(id&&C.players[id])put('players',id,{...C.players[id],d1:f.d1||'',d2:f.d2||''});return r};
+/* Stats */
+const card161=(t,h,wide,extra='')=>`<div class="c" ${extra} style="margin:0;padding:12px;min-width:0;${wide?'grid-column:1/-1;':''}"><b style="font-size:.85rem">${t}</b>${h}</div>`;
+const fpKey=()=>'fp_'+SEA;
+function fpEdit161(){const f=C.config[fpKey()]||{};box161(`<b>Fair-play</b>${[['red','Cartons rouges','number'],['late','Retards','number'],['resp','Responsable buvette','text']].map(([k,l,t])=>`<label style="display:block;margin-top:8px">${l}<input id="fp_${k}" type="${t}" min="0" value="${esc(String(f[k]??''))}"></label>`).join('')}<button class="p" style="width:100%;margin-top:10px" onclick="fpSave161()">Enregistrer</button>`)}
+function fpSave161(){const v=k=>document.getElementById('fp_'+k).value.trim();put('config',fpKey(),{id:fpKey(),red:+v('red')||0,late:+v('late')||0,resp:v('resp')});document.getElementById('box161').remove();render()}
+const rows161=(l,u,n)=>l.slice(0,n).map(([p,v],i)=>`<div style="display:flex;gap:5px;align-items:center;margin-top:6px;font-size:.8rem"><span>${['🥇','🥈','🥉'][i]||i+1}</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p)}</span><b style="white-space:nowrap">${v} ${u}</b></div>`).join('')||'<div class="mu" style="margin-top:6px;font-size:.8rem">Aucune donnée</div>';
+let TOP161={};function all161(k){const[t,l,u]=TOP161[k];box161(`<b>${t}</b>${rows161(l,u,999)}`)}
+function stats161(){const L=ML().filter(played),a=agg(L),R=rank(L),top=k=>R.filter(x=>x[k]>0).sort((x,y)=>y[k]-x[k]).map(x=>[x.n,x[k]]);
+ TOP161={b:['Top buteurs',top('b'),'buts'],d:['Top passeurs',top('d'),'passes']};
+ const tc=k=>card161((k=='b'?'⚽ ':'👟 ')+TOP161[k][0],rows161(TOP161[k][1],TOP161[k][2],3)+`<button onclick="all161('${k}')" style="background:none;border:none;padding:6px 0 0;font-size:.75rem;color:var(--mu)">Voir tout ›</button>`);
+ const S=L.filter(m=>Object.keys(m.st||{}).length),squad=P().filter(p=>!p.anc).length,tot=R.reduce((s,x)=>s+x.m,0),avg=S.length?tot/S.length:0,pct=squad&&S.length?Math.min(100,Math.round(100*avg/squad)):0;
+ const best=top('m').slice(0,2).map(([n,v])=>`${esc(n)} (${Math.round(100*v/S.length)} %)`).join(', ');
+ const money=Object.values(C.collectes).filter(c=>inS(c.date)).reduce((s,c)=>s+cstat(c).amt,0)-Object.values(C.depenses).filter(d=>inS(d.date)).reduce((s,d)=>s+(+d.amt||0),0);
+ const fp=C.config[fpKey()]||{};
+ let pts=0;const v=L.map(m=>pts+={V:3,N:1,D:0}[res(m)]),last=L.slice(-5).reduce((s,m)=>s+{V:3,N:1,D:0}[res(m)],0);
+ const xy=v.map((n,i)=>[6+i*138/Math.max(1,v.length-1),54-n*48/Math.max(1,pts)]);
+ const curve=v.length>1?`<svg viewBox="0 0 150 60" style="width:100%;margin-top:6px"><polyline fill="none" stroke="var(--ac)" stroke-width="2" points="${xy.join(' ')}"/>${xy.slice(-6).map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.5" fill="var(--ac)"/>`).join('')}</svg>`:'<div class="mu" style="font-size:.8rem;margin-top:6px">Dès 2 matchs joués</div>';
+ L.forEach(m=>{if(!m.wx){const s=wfSrcOf(m);if(s)wfGet(m,s)}});
+ const W=L.map(m=>({m,w:m.wx?wfStored(m.wx):(WF[m.id]&&WF[m.id].obs?WF[m.id]:null)})).filter(x=>x.w);
+ const wx=W.length?`<div style="margin-top:6px;font-size:.8rem">${W.length} match${W.length>1?'s':''} avec météo · ${Math.round(W.reduce((s,x)=>s+x.w.temp,0)/W.length)}° en moyenne</div><div style="display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin-top:8px">${Object.keys(wxCatI).map(c=>{const l=W.filter(x=>wxCat(x.w)==c).map(x=>x.m);return `<div>${wxCatI[c]}<b style="display:block">${l.length?Math.round(100*agg(l).V/l.length)+' %':'–'}</b><span class="mu" style="font-size:.68rem">${c} (${l.length})</span></div>`}).join('')}</div><div class="mu" style="font-size:.7rem;margin-top:4px">Pourcentage de victoires selon le temps</div>`:'<div class="mu" style="margin-top:6px;font-size:.8rem">Aucune météo enregistrée pour ces matchs.</div>';
+ const mini=(v,l)=>`<div style="background:var(--bg);border-radius:10px;padding:6px;text-align:center"><b>${v}</b><div class="mu" style="font-size:.66rem">${l}</div></div>`;
+ const sm=t=>`<div class="mu" style="font-size:.72rem;margin-top:4px">${t}</div>`;
+ return `<select aria-label="Saison" onchange="SEA=this.value;render()" style="margin:8px 0"><option value="all">Toutes les saisons</option>${seasons().map(s=>`<option value="${s}" ${s==SEA?'selected':''}>Saison ${s}</option>`).join('')}</select><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">`
+ +card161('Bilan global',`<div style="display:flex;align-items:center;justify-content:space-around;margin:8px 0"><div style="position:relative;width:120px;height:120px">${donut(a)}<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center"><b style="font-size:1.4rem">${a.j?Math.round(100*a.V/a.j):0} %</b><span class="mu" style="font-size:.65rem">Victoires</span></div></div><div style="font-size:.85rem">🟢 ${a.V} victoire${a.V>1?'s':''}<br>🟠 ${a.N} nul${a.N>1?'s':''}<br>🔴 ${a.D} défaite${a.D>1?'s':''}<div style="margin-top:8px">Forme : ${L.slice(-5).map(m=>`<span class="pill ${res(m)}">${res(m)}</span>`).join('')||'–'}</div></div></div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">${mini(a.bp,'Buts marqués')}${mini(a.bc,'Buts encaissés')}${mini((a.gd>0?'+':'')+a.gd,'Goal average')}</div>`,1)
+ +tc('b')+tc('d')
+ +card161('📅 Présence aux matchs',`<b style="display:block;font-size:1.4rem">${pct} %</b>${sm('Moyenne de présence')}<div style="font-size:.75rem">${best}</div><div style="height:5px;border-radius:5px;background:var(--bd);margin-top:5px"><div style="height:5px;border-radius:5px;width:${pct}%;background:var(--ac)"></div></div>${sm(Math.round(avg)+' joueurs / match en moyenne')}`)
+ +card161('⭐ Hommes du match',rows161(top('v'),'⭐',3))
+ +card161('🍻 Cagnotte et fair-play',`<b style="display:block;font-size:1.4rem">${eur(money)}</b>${sm('Collectes moins dépenses')}${sm((fp.red||0)+' carton rouge · '+(fp.late||0)+' retard')}<div style="font-size:.75rem;margin-top:4px">🔥 Buvette : ${esc(fp.resp||'à désigner')}</div>${can('stats')?'<button onclick="fpEdit161()" style="font-size:.72rem;padding:4px 10px;margin-top:6px">Modifier</button>':''}`)
+ +card161('📈 Tendance des matchs',curve+sm(`+${last} pts sur les ${Math.min(5,L.length)} derniers matchs`))
+ +card161('☁️ Météo des matchs',wx,1)+'</div>'}
+const _v161=view;view=function(){return T=='st'&&!(typeof gated=='function'&&gated())?stats161():_v161.apply(this,arguments)};
+const _r161=render;render=function(){if(T=='pl'){if(LASTT=='adm')PLA=true}else PLA=false;LASTT=T;BAND_T.pl=PLA?'Membres':'Équipe';
+ const r=_r161.apply(this,arguments),n=document.getElementById('nav');
+ if(n){const f=k=>[...n.querySelectorAll('button')].find(b=>(b.getAttribute('onclick')||'').includes("T='"+k+"'")),e=f('pl'),s=f('st'),ad=document.getElementById('navadm');
+  if(e){e.setAttribute('onclick',"PLA=false;LASTT='';T='pl';COL=null;render();scrollTo(0,0)");e.classList.toggle('on',T=='pl'&&!PLA);if(s)n.insertBefore(e,s)}
+  if(ad&&PLA)ad.classList.add('on')}
+ const an=document.getElementById('anc151');
+ if(M=='mem'&&MF&&an&&!document.getElementById('yr161'))an.insertAdjacentHTML('afterend',`<div id="yr161" style="display:flex;gap:8px">${[['d1','Année de début'],['d2','Année de fin']].map(([k,l])=>`<label class="mu" style="flex:1;font-size:.75rem">${l}<input type="number" min="1950" max="2100" value="${esc(String(MF[k]||''))}" oninput="MF.${k}=this.value"></label>`).join('')}</div>`);
+ return r};
+VERS.unshift(['16.1','Équipe, Membres et nouvelle page Stats',['Dans Équipe, un appui sur un joueur montre son récap ; la modification se fait dans Admin › Membres.','Compteurs sur une ligne, années des anciens joueurs.','Page Stats en tuiles, avec la météo à la place de l’ancien onglet.']]);
+render();
+</script>
 </body>
 </html>
