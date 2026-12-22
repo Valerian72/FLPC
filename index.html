@@ -3615,5 +3615,57 @@ trashEmpty=function(){ask('Vider toute la corbeille ? Cette action est définiti
 VERS.unshift(['15.8','Import : corbeille des imports',['Annuler un import demande une confirmation puis place les données dans la corbeille des imports.','Chaque import supprimé peut être restauré, après confirmation, ou supprimé définitivement.']]);
 render();
 </script>
+<script>
+/* 15.9 : bouton « Équipe » dans la barre du bas et liste des membres en cartes */
+let PLQ='',PLF='all';
+const plCat=p=>{if(p.anc)return'anc';const r=typeof clubRole=='function'?clubRole(p):p.role;return r=='c'?'staff':r=='a'?'ami':'j'};
+function plFilter(){const q=nrm(PLQ);let n=0;document.querySelectorAll('.plCard').forEach(e=>{const ok=(PLF=='all'||e.dataset.cat==PLF)&&e.dataset.q.includes(q);e.style.display=ok?'flex':'none';if(ok)n++});const v=document.getElementById('plVide');if(v)v.style.display=n?'none':''}
+function plSet(f){PLF=PLF==f?'all':f;render()}
+plPage=function(){const ad=can('pl'),L=P(),n=c=>L.filter(p=>plCat(p)==c).length;
+ const chip=(t,bg,fg)=>`<span style="font-size:.72rem;font-weight:600;padding:2px 9px;border-radius:99px;background:${bg};color:${fg}">${t}</span>`;
+ const stats=[['all','Total',L.length],['j','Joueurs',n('j')],['staff','Staff',n('staff')],['anc','Anciens',n('anc')]].map(([f,l,v])=>`<button onclick="plSet('${f}')" aria-pressed="${PLF==f}" style="padding:8px 2px;border-radius:12px;background:var(--card);border:1.5px solid ${PLF==f?'var(--acd)':'var(--bd)'}"><b style="font-size:1.15rem;display:block">${v}</b><span class="mu" style="font-size:.72rem">${l}</span></button>`).join('');
+ const cards=L.map(p=>{const role=ROLES[typeof clubRole=='function'?clubRole(p):p.role]||LIC[p.lic]||'Rôle non défini';
+  return `<div class="c plCard" data-cat="${plCat(p)}" data-q="${esc(nrm([p.name,p.nick,role].join(' ')))}" ${ad?`role="button" tabindex="0" onclick="openMem('${p.id}')" onkeydown="if(event.key=='Enter')openMem('${p.id}')"`:''} style="display:flex;align-items:center;gap:12px;margin:8px 0;padding:12px;${ad?'cursor:pointer':''}">${pav(p,44)}<div style="flex:1;min-width:0"><b>${esc(p.name)}</b>${ad&&p.email?`<div class="mu" style="font-size:.78rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.email)}</div>`:''}<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px">${p.anc?chip('Ancien joueur','var(--bd)','inherit')+chip('● Inactif','var(--bd)','inherit'):chip(esc(role),'rgba(37,99,235,.12)','#2563eb')+chip('● Actif','rgba(22,163,74,.14)','#16a34a')}</div></div>${ad?'<span class="mu" style="font-size:1.4rem">›</span>':''}</div>`}).join('');
+ setTimeout(plFilter,0);
+ return `<div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0"><div><div class="mu" style="font-size:.85rem">${L.length} membres</div></div>${ad?'<button class="p" aria-label="Ajouter un membre" onclick="openMem()" style="flex:none;width:44px;height:44px;border-radius:50%;font-size:1.5rem;padding:0">+</button>':''}</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">${stats}</div><input type="search" aria-label="Rechercher un membre" placeholder="🔍 Rechercher un membre…" value="${esc(PLQ).replace(/"/g,'&quot;')}" oninput="PLQ=this.value;plFilter()" style="width:100%;box-sizing:border-box;margin:10px 0 2px">${cards}<div id="plVide" class="c mu" style="display:none;text-align:center">Aucun membre trouvé.</div>`};
+const _r159=render;render=function(){const r=_r159.apply(this,arguments),nav=document.getElementById('nav');if(!nav)return r;
+ nav.querySelectorAll('button').forEach(x=>{if(((x.getAttribute('onclick')||'').match(/T='(\w+)'/)||[])[1]=='pl'){x.style.display='';x.lastChild.textContent='Équipe';x.classList.toggle('on',T=='pl')}});
+ if(T=='pl'){const a=document.getElementById('navadm');if(a)a.classList.remove('on')}return r};
+BAND_T.pl='Équipe';
+VERS.unshift(['15.9','Bouton Équipe et nouvelle liste des membres',['Le bouton « Équipe » revient dans la barre du bas.','La page affiche des compteurs qui filtrent la liste, une recherche et une carte par membre.']]);
+render();
+</script>
+<script>
+/* 16.0 : « Statut joueur » (plusieurs choix), distinct des droits ; compteurs Dirigeants, Coachs, FLPC, Externes */
+const STA={flpc:'Joueur FLPC',ext:'Joueur externe',occ:'Joueur occasionnel',coach:'Coach',dir:'Dirigeant',ami:'Ami'};
+/* Reprise de l'ancien rôle tant que la fiche n'a pas été enregistrée avec des statuts */
+function stOf(p){if(Array.isArray(p.stat))return p.stat;const r=(p.id&&typeof clubRole=='function'?clubRole(p):p.role)||'';return r=='c'?['coach']:r=='jc'?['flpc','coach']:r=='jo'?['flpc','occ']:r=='a'?['ami']:['flpc']}
+const PLT=[['all','Total'],['flpc','Joueurs FLPC'],['ext','Externes'],['coach','Coachs'],['dir','Dirigeants'],['anc','Anciens']];
+const inCat=(p,f)=>f=='all'||(f=='anc'?!!p.anc:!p.anc&&stOf(p).includes(f));
+plFilter=function(){const q=nrm(PLQ);let n=0;document.querySelectorAll('.plCard').forEach(e=>{const ok=(PLF=='all'||e.dataset.cat.split(' ').includes(PLF))&&e.dataset.q.includes(q);e.style.display=ok?'flex':'none';if(ok)n++});const v=document.getElementById('plVide');if(v)v.style.display=n?'none':''};
+plPage=function(){const ad=can('pl'),L=P();
+ const chip=(t,bg,fg)=>`<span style="font-size:.72rem;font-weight:600;padding:2px 9px;border-radius:99px;background:${bg};color:${fg}">${t}</span>`;
+ const tiles=PLT.map(([f,l])=>`<button onclick="plSet('${f}')" aria-pressed="${PLF==f}" style="padding:8px 2px;border-radius:12px;background:var(--card);border:1.5px solid ${PLF==f?'var(--acd)':'var(--bd)'}"><b style="font-size:1.15rem;display:block">${L.filter(p=>inCat(p,f)).length}</b><span class="mu" style="font-size:.72rem">${l}</span></button>`).join('');
+ const cards=L.map(p=>{const s=stOf(p),names=s.map(k=>STA[k]).filter(Boolean);
+  return `<div class="c plCard" data-cat="${PLT.map(x=>x[0]).filter(f=>inCat(p,f)).join(' ')}" data-q="${esc(nrm([p.name,p.nick,...names].join(' ')))}" ${ad?`role="button" tabindex="0" onclick="openMem('${p.id}')" onkeydown="if(event.key=='Enter')openMem('${p.id}')"`:''} style="display:flex;align-items:center;gap:12px;margin:8px 0;padding:12px;${ad?'cursor:pointer':''}">${pav(p,44)}<div style="flex:1;min-width:0"><b>${esc(p.name)}</b>${ad&&p.email?`<div class="mu" style="font-size:.78rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.email)}</div>`:''}<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px">${p.anc?chip('Ancien joueur','var(--bd)','inherit')+chip('● Inactif','var(--bd)','inherit'):names.map(n=>chip(n,'rgba(37,99,235,.12)','#2563eb')).join('')+chip('● Actif','rgba(22,163,74,.14)','#16a34a')}</div></div>${ad?'<span class="mu" style="font-size:1.4rem">›</span>':''}</div>`}).join('');
+ setTimeout(plFilter,0);
+ return `<div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0"><div class="mu">${L.length} membres</div>${ad?'<button class="p" aria-label="Ajouter un membre" onclick="openMem()" style="flex:none;width:44px;height:44px;border-radius:50%;font-size:1.5rem;padding:0">+</button>':''}</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${tiles}</div><input type="search" aria-label="Rechercher un membre" placeholder="🔍 Rechercher un membre…" value="${esc(PLQ)}" oninput="PLQ=this.value;plFilter()" style="width:100%;margin:10px 0 2px">${cards}<div id="plVide" class="c mu" style="display:none;text-align:center">Aucun membre trouvé.</div>`};
+function stTog(k,on){MF.stat=on?[...new Set([...MF.stat,k])]:MF.stat.filter(x=>x!=k)}
+const _om160=openMem;openMem=function(id){_om160(id);if(MF){MF.stat=id&&C.players[id]?[...stOf(C.players[id])]:[];render()}};
+const _sm160=saveMem;saveMem=function(){const f=MF,old=new Set(Object.keys(C.players)),st=[...(f.stat||[])];
+ /* l'ancien champ rôle ne sert plus qu'au compteur des occasionnels ; les droits ne changent pas */
+ if(!f.id||rkOf(f.id)!='jc'){if(st.includes('occ'))f.role='jo';else if(f.role=='jo')f.role='j'}
+ const r=_sm160.apply(this,arguments);if(M=='mem')return r;
+ const id=f.id||Object.keys(C.players).find(k=>!old.has(k));if(id&&C.players[id])put('players',id,{...C.players[id],stat:st});return r};
+const _r160=render;render=function(){const r=_r160.apply(this,arguments);
+ if(M=='mem'&&MF&&MF.stat){const sel=document.querySelector('.mod select[onchange^="MF.role="]');
+  if(sel)sel.parentElement.outerHTML=`<fieldset id="stat160" style="margin:10px 0 0;border:1px solid var(--bd);border-radius:12px;padding:4px 12px"><legend class="mu" style="font-size:.72rem">Statut joueur (plusieurs choix)</legend>${Object.entries(STA).map(([k,n])=>`<label style="display:flex;align-items:center;gap:10px;min-height:38px"><input type="checkbox" style="width:20px;height:20px;flex:none" ${MF.stat.includes(k)?'checked':''} onchange="stTog('${k}',this.checked)">${n}</label>`).join('')}</fieldset>`;
+  const an=document.getElementById('anc151'),fs=document.getElementById('stat160');if(an&&fs){an.style.cssText='display:flex;align-items:center;gap:10px;min-height:38px';fs.appendChild(an)}
+  const d=document.querySelector('.mod select[onchange^="setRole("]');if(d)d.previousElementSibling.textContent='Rôle · droits dans l’appli'}
+ if(M=='prof'&&ME&&C.players[ME])document.querySelectorAll('.pfr').forEach(e=>{const l=e.firstElementChild;if(l&&l.textContent=='Rôle'){l.textContent='Statut joueur';e.lastElementChild.textContent=stOf(C.players[ME]).map(k=>STA[k]).join(', ')}});
+ return r};
+VERS.unshift(['16.0','Membres : statut joueur à cocher, nouveaux compteurs',['La fiche membre propose « Statut joueur » avec plusieurs choix ; le rôle sert aux droits dans l’appli.','La page Équipe compte les joueurs FLPC, externes, coachs, dirigeants et anciens.']]);
+render();
+</script>
 </body>
 </html>
