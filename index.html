@@ -3733,5 +3733,35 @@ const _r161=render;render=function(){if(T=='pl'){if(LASTT=='adm')PLA=true}else P
 VERS.unshift(['16.1','Équipe, Membres et nouvelle page Stats',['Dans Équipe, un appui sur un joueur montre son récap ; la modification se fait dans Admin › Membres.','Compteurs sur une ligne, années des anciens joueurs.','Page Stats en tuiles, avec la météo à la place de l’ancien onglet.']]);
 render();
 </script>
+<script>
+/* 16.2 : Stats › onglets Vue d’ensemble, Adversaires, Joueurs */
+var STAB='g';
+const P3=m=>({V:3,N:1,D:0})[res(m)];
+const pl162=(n,w)=>n+' '+w+(n>1?'s':'');
+const head162=o=>`<div style="display:flex;align-items:center;gap:7px;margin-top:9px">${clogo(o.n,false,26)}<div style="flex:1;min-width:0;font-size:.8rem">`;
+const none162='<div class="mu" style="margin-top:6px;font-size:.8rem">Pas encore de donnée.</div>';
+function adv162(){return opps(ML().filter(played)).map(o=>{const l=ML().filter(m=>played(m)&&(m.opp||'?').trim().toLowerCase()==o.n.toLowerCase());return{...o,l,pts:3*o.V+o.N}})}
+function det162(){box161(`<b>Bilan par adversaire</b><div style="overflow-x:auto"><table><thead><tr><th class="l">Équipe</th><th>J</th><th>V</th><th>N</th><th>D</th><th>BP</th><th>BC</th></tr></thead><tbody>${adv162().map(o=>`<tr><td class="l">${esc(o.n)}</td><td>${o.j}</td><td>${o.V}</td><td>${o.N}</td><td>${o.D}</td><td>${o.bp}</td><td>${o.bc}</td></tr>`).join('')}</tbody></table></div>`)}
+function advView162(){const A=adv162(),L=ML().filter(played);if(!L.length)return '<div class="c">Aucun match joué sur cette période.</div>';
+ const t=agg(L),black=A.filter(o=>o.D).sort((a,b)=>b.D-a.D||a.gd-b.gd)[0],win=L.filter(m=>m.us>m.them).sort((a,b)=>(b.us-b.them)-(a.us-a.them)||b.us-a.us)[0];
+ const home=L.filter(m=>m.loc!='e'),away=L.filter(m=>m.loc=='e'),pts=l=>l.reduce((s,m)=>s+P3(m),0);
+ const tag=x=>`<span style="font-size:.7rem;background:var(--bg);border-radius:8px;padding:4px 8px">${x}</span>`;
+ const top=card161('🏆 Bilan par adversaire',A.slice(0,4).map(o=>head162(o)+`<b>${esc(o.n)}</b><div class="mu">${[o.V?'✅ '+pl162(o.V,'victoire'):'',o.N?'🤝 '+pl162(o.N,'nul'):'',o.D?'❌ '+pl162(o.D,'défaite'):''].filter(Boolean).join(' ')}</div></div></div>`).join('')+'<button onclick="det162()" style="background:none;border:none;padding:8px 0 0;font-size:.75rem;color:var(--mu)">Détails ›</button>');
+ const goals=card161('⚽ Buts marqués et concédés',A.slice(0,4).map(o=>head162(o)+`<div style="display:flex;justify-content:space-between;gap:4px"><span style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(o.n)}</span><b class="${cl(o.gd)}" style="white-space:nowrap">${sg(o.gd)}</b></div><div style="display:flex;height:7px;border-radius:5px;overflow:hidden;background:var(--bd);margin-top:3px"><i style="flex:${o.bp};background:var(--ac)"></i><i style="flex:${o.bc};background:var(--rd)"></i></div></div></div>`).join(''));
+ const hot=A.filter(o=>o.j>1).map(o=>({...o,e:o.l.reduce((s,m)=>s+Math.abs(m.us-m.them),0)/o.j})).sort((a,b)=>a.e-b.e||b.j-a.j).slice(0,3);
+ const choc=card161('⚔️ Matchs les plus disputés',hot.map(o=>`<div style="background:var(--bg);border-radius:10px;padding:6px 8px;margin-top:6px;font-size:.76rem"><b>vs ${esc(o.n)}</b><div class="mu">${o.j} matchs · ${o.l.slice(-3).map(m=>m.us+'-'+m.them).join(', ')}</div></div>`).join('')||'<div class="mu" style="margin-top:6px;font-size:.8rem">Dès qu’un adversaire est rencontré 2 fois.</div>');
+ const side=(i,n,l)=>{const a=agg(l);return `<div style="background:var(--bg);border-radius:10px;padding:8px 2px;text-align:center;font-size:.72rem">${i}<br><b>${n}</b><div class="mu">${a.j} match${a.j>1?'s':''}</div><div><span class="pos">${a.V}V</span> ${a.N}N <span class="neg">${a.D}D</span></div><b>${pts(l)} pts</b></div>`};
+ const dom=card161('🏟️ Domicile et extérieur',`<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px">${side('🏠','Domicile',home)+side('🛣️','Extérieur',away)}</div>`);
+ const serie=card161('🔥 Séries en cours',A.slice().sort((a,b)=>b.l[b.l.length-1].date.localeCompare(a.l[a.l.length-1].date)).slice(0,4).map(o=>{const r=o.l.map(res),last=o.l[o.l.length-1],txt=r.length>1&&!r.includes('D')?'Invaincu':r.length>1&&r.slice(-2).join('')=='DD'?'Série négative':`Dernier match ${{V:'gagné',N:'nul',D:'perdu'}[res(last)]} ${last.us}-${last.them}`;return head162(o)+`<b>${esc(o.n)}</b><div class="mu">${txt}</div></div><span style="font-size:.7rem">${r.slice(-2).map(x=>({V:'✅',N:'🤝',D:'❌'})[x]).join('')}</span></div>`}).join(''));
+ const rank_=card161('📈 Points pris par adversaire',A.slice().sort((a,b)=>b.pts-a.pts||b.gd-a.gd).slice(0,5).map((o,i)=>`<div style="display:flex;gap:6px;margin-top:8px;font-size:.78rem"><span class="mu">${i+1}</span><span style="flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(o.n)}</span><b style="white-space:nowrap">${o.pts} / ${3*o.j}</b></div>`).join('')||none162);
+ return `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">`+card161('📊 Bilan face aux adversaires',`<div class="mu" style="font-size:.8rem;margin:4px 0 8px">${pl162(A.length,'équipe')} affrontée${A.length>1?'s':''} · ${t.V}V ${t.N}N ${t.D}D</div><div style="display:flex;flex-wrap:wrap;gap:6px">${black?tag('Bête noire : '+esc(black.n)):''}${win?tag(`Plus large victoire : ${win.us}-${win.them} contre ${esc(win.opp)}`):''}${tag('Matchs à l’extérieur : '+pts(away)+' pts')}</div>`,1)+top+goals+choc+dom+serie+rank_+'</div>'}
+function players162(){const R=rank(ML().filter(played)).filter(x=>x.m);
+ return card161('Classement des joueurs',R.length?`<div style="overflow-x:auto"><table><thead><tr><th></th><th class="l">Joueur</th><th>Pts</th><th>M</th><th>B</th><th>PD</th><th>⭐</th></tr></thead><tbody>${R.map((x,i)=>`<tr><td>${i+1}</td><td class="l"><b>${esc(x.n)}</b></td><td>${x.pts}</td><td>${x.m}</td><td>${x.b}</td><td>${x.d}</td><td>${x.v}</td></tr>`).join('')}</tbody></table></div><div class="mu" style="font-size:.7rem;margin-top:6px">Match 2 pts · But 3 · Passe décisive 2 · Homme du match 5</div>`:none162)}
+const _s162=stats161;stats161=function(){const h=_s162(),i=h.indexOf('</select>')+9,sel=h.slice(0,i);
+ const tabs=`<div class="mseg" role="tablist" style="margin:8px 0">${[['g','Vue d’ensemble'],['a','Adversaires'],['j','Joueurs']].map(([k,l])=>`<button role="tab" aria-selected="${STAB==k}" class="${STAB==k?'on':''}" onclick="STAB='${k}';render();scrollTo(0,0)">${l}</button>`).join('')}</div>`;
+ return tabs+sel+(STAB=='a'?advView162():STAB=='j'?players162():h.slice(i))};
+VERS.unshift(['16.2','Stats : onglets Adversaires et Joueurs',['Nouvel onglet Adversaires : bilan, buts, matchs disputés, domicile et extérieur, séries.','Nouvel onglet Joueurs avec le classement aux points.']]);
+render();
+</script>
 </body>
 </html>
