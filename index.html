@@ -3890,5 +3890,22 @@ async function gmRename(id,v){v=String(v||'').trim();const t=C.teams[id];if(lvl(
 VERS.unshift(['16.5','Changement de nom ou d’entente',['Bouton « Doublon » : réunir deux noms en gardant sur chaque match le nom de l’époque.','La carte affiche les anciens noms et leurs années.']]);
 render();
 </script>
+<script>
+/* ===== v16.6 : équipes adverses, matchs repliés dans la tuile et ouverts d'un appui ===== */
+function gmGo(id){MID=id;MT='i';T='md';M=null;render();scrollTo(0,0)}
+{const f0=gmFilter;gmFilter=function(){f0();GM.o=GM.o||{};document.querySelectorAll('.gmc').forEach(e=>{if(e.querySelector('.gmt'))return;
+ const nom=e.querySelector('b').textContent,k=nkey(gmCanon(nom)),L=Object.values(C.matches).filter(m=>!solo(m)&&!isNoM(m)&&nkey(gmCanon(m.opp||''))==k).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+ e.querySelectorAll('.gmq').forEach(v=>{if(v.textContent.startsWith('📅'))v.remove()});
+ const t=document.createElement('button');t.className='gmt';t.style.cssText='flex:1 1 100%;text-align:left;padding:8px 10px;font-size:.8rem;font-weight:700';
+ const box=document.createElement('div');box.style.cssText='flex:1 1 100%';
+ let y='';box.innerHTML=L.map(m=>{const a=(m.date||'').slice(0,4),h=a!=y?`<div class="mu" style="font-size:.78rem;font-weight:700;margin-top:6px">${(y=a)||'Sans date'}</div>`:'';
+  return h+`<button data-m="${gmEsc(m.id)}" style="display:flex;width:100%;gap:8px;text-align:left;padding:9px 10px;margin-top:4px;font-size:.8rem"><span style="flex:none;width:52px">${m.date?new Date(m.date+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'}):'—'}</span><span style="flex:1;min-width:0;overflow-wrap:anywhere">${gmEsc(m.opp)} <span class="mu">${m.loc=='e'?'Ext.':'Dom.'}${m.status=='ann'?', annulé':m.status=='rep'?', reporté':''}</span></span><b style="flex:none">${played(m)?gmEsc(m.us+' - '+m.them):''}</b><span aria-hidden="true">›</span></button>`}).join('');
+ const show=()=>{const o=!!GM.o[k];box.style.display=o?'block':'none';t.setAttribute('aria-expanded',o);t.textContent=(o?'▴ Masquer':'▾ Voir')+(L.length>1?' les '+L.length+' matchs':' le match')};
+ const flip=()=>{GM.o[k]=!GM.o[k];show()};
+ if(L.length){const zone=e.lastElementChild;zone.append(t,box);show();e.style.cursor='pointer';
+  e.onclick=ev=>{const m=ev.target.closest('[data-m]');if(m)return gmGo(m.dataset.m);if(ev.target.closest('.gmt'))return flip();if(!ev.target.closest('button,a'))flip()}}})}}
+VERS.unshift(['16.6','Équipes adverses : matchs dépliables',['Toucher une tuile affiche ses matchs ; toucher un match ouvre sa fiche.']]);
+render();
+</script>
 </body>
 </html>
