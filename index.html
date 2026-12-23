@@ -3763,5 +3763,86 @@ const _s162=stats161;stats161=function(){const h=_s162(),i=h.indexOf('</select>'
 VERS.unshift(['16.2','Stats : onglets Adversaires et Joueurs',['Nouvel onglet Adversaires : bilan, buts, matchs disputés, domicile et extérieur, séries.','Nouvel onglet Joueurs avec le classement aux points.']]);
 render();
 </script>
+<script>
+/* ===== v16.3 : équipes adverses (nouvelle page), doublons et fusion, vérification à l'import ===== */
+var GM={q:'',f:'all',z:false};
+const gmEsc=s=>esc(String(s==null?'':s)).replace(/'/g,'&#39;').replace(/"/g,'&quot;');
+const gmArg=s=>gmEsc(String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'"));
+const gmTeams=()=>Object.values(C.teams||{}).filter(t=>t&&t.name);
+const gmAlias=n=>{const k=nkey(n);if(!k||gmTeams().some(t=>nkey(t.name)==k||nkey(t.short||'')==k))return;return gmTeams().find(t=>(t.alias||[]).some(a=>nkey(a)==k))};
+const gmFind=n=>gmAlias(n)||teamOf(n);
+const gmCanon=n=>{const t=gmFind(n);return t?t.name:n};
+/* ressemblance de deux noms (0 à 1) */
+function gmSim(a,b){const core=s=>nkey(s).split(' ').filter(w=>!/^(handball|hand|hb|hbc|hbl|club|as|us|les|le|la|de|des|du|loisirs?|mixte)$/.test(w)).join(' ');
+ const x=core(a),y=core(b);if(!x||!y)return 0;if((x.match(/\d+/g)||[]).join()!=(y.match(/\d+/g)||[]).join())return 0;
+ if(x.replace(/ /g,'')==y.replace(/ /g,''))return 1;
+ const[s,l]=x.length<y.length?[x,y]:[y,x];if((s.includes(' ')||s.length>6)&&(' '+l+' ').includes(' '+s+' '))return .85;
+ let p=[...Array(y.length+1).keys()];for(let i=1;i<=x.length;i++){const c=[i];for(let j=1;j<=y.length;j++)c[j]=Math.min(c[j-1]+1,p[j]+1,p[j-1]+(x[i-1]!=y[j-1]));p=c}
+ const r=1-p[y.length]/l.length;return r>=.8?r:0}
+const gmNear=(n,skip)=>gmTeams().filter(t=>t.id!=skip).map(t=>[Math.max(gmSim(n,t.name),gmSim(n,t.short||'')),t]).filter(z=>z[0]).sort((a,b)=>b[0]-a[0]).map(z=>z[1]);
+const gmNames=()=>[...new Set(Object.values(C.matches).filter(m=>!solo(m)&&!isNoM(m)).map(m=>(m.opp||'').trim()).filter(n=>n&&!gmFind(n)))];
+const gmCount=n=>{const t=gmFind(n),k=nkey(t?t.name:n);return Object.values(C.matches).filter(m=>nkey(gmCanon(m.opp||''))==k).length};
+/* un nom déjà fusionné n'est jamais recréé */
+{const p0=put;put=function(c,id,d){if(c=='matches'&&d&&d.opp){const t=gmAlias(d.opp);if(t)d={...d,opp:t.name}}return p0.call(this,c,id,d)}}
+{const u0=_put;_put=function(c,id,d){if(c=='teams'&&d&&d.src&&gmAlias(d.name))return Promise.resolve();if(c=='matches'&&d&&d.opp){const t=gmAlias(d.opp);if(t)d={...d,opp:t.name}}return u0.call(this,c,id,d)}}
+/* ----- page ----- */
+gmPage=function(){const T2=gmTeams(),miss=gmNames(),done=t=>!!(t.addr||t.gps);
+ const L=[...T2.map(t=>({t,n:t.name,ok:done(t)})),...miss.map(n=>({n,ok:false}))].sort((a,b)=>a.n.localeCompare(b.n,'fr')*(GM.z?-1:1));
+ const nOk=L.filter(x=>x.ok).length,seen=new Set(),dups=[];
+ T2.forEach(t=>gmNear(t.name,t.id).forEach(o=>{const k=[t.id,o.id].sort().join();if(!seen.has(k)){seen.add(k);dups.push([t,o])}}));
+ const chip=(f,l,n)=>`<button onclick="GM.f='${f}';render()" style="padding:7px 10px;font-size:.82rem;border:1px solid ${GM.f==f?'var(--acd)':'var(--bd)'};${GM.f==f?'font-weight:700':''}">${l} ${n}</button>`;
+ const B='padding:6px 10px;font-size:.8rem';
+ const card=x=>{const t=x.t,n=gmCount(x.n),q=t&&(t.gps?t.gps.replace(/\s/g,''):t.addr?encodeURIComponent(t.addr):'');
+  return `<div class="c gmc" data-s="${gmEsc(nkey([x.n,t&&t.short,t&&t.addr,...(t&&t.alias||[])].join(' ')))}" style="padding:11px;margin:8px 0;display:flex;gap:10px;align-items:flex-start;${x.ok?'':'border:1px solid var(--or)'}">${clogo(x.n,0,42)}<div style="flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center"><div style="flex:1 1 180px;min-width:0;overflow-wrap:anywhere"><b>${gmEsc(x.n)}</b> <span style="font-size:.72rem;font-weight:700;white-space:nowrap;color:${x.ok?'var(--acd)':'var(--or)'}">${x.ok?'✓ Complet':'⚠ À compléter'}</span><div class="mu" style="font-size:.78rem">${t&&t.short?gmEsc(t.short)+'<br>':''}${x.ok?'📍 '+gmEsc(t.addr||t.gps):t?'Adresse et GPS manquants':'Pas encore de fiche'}<br>${n} match${n>1?'s':''}</div></div><div style="display:flex;flex-wrap:wrap;gap:6px">${q?`<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${q}"><button style="${B}">📍 Itinéraire</button></a>`:''}<button style="${B}" onclick="${t?`openT('${t.id}')`:`openT(null,'${gmArg(x.n)}')`}">✏️ ${x.ok?'Modifier':'Compléter'}</button><button style="${B}" onclick="gmPick('${gmArg(t?t.id:x.n)}',${!t})">Doublon</button>${t?`<button style="${B}" aria-label="Supprimer" onclick="ask('Supprimer cette équipe ?',()=>del('teams','${t.id}'))">🗑</button>`:''}${t&&(t.fus||[]).length?`<button style="${B}" onclick="gmUndoAsk('${t.id}')">↩ Annuler la fusion</button>`:''}</div></div></div>`};
+ const list=L.filter(x=>GM.f=='all'||(GM.f=='ok')==x.ok);setTimeout(gmFilter);
+ return `<button onclick="T='adm';render()" style="margin:8px 0">← Admin</button><div class="h"><h2>Équipes adverses <span class="mu" style="font-size:.85rem">${L.length}</span></h2><button class="p" onclick="openT()">+ Équipe</button></div><input type="search" aria-label="Rechercher" placeholder="Rechercher une équipe, un stade…" value="${gmEsc(GM.q)}" oninput="GM.q=this.value;gmFilter()" style="width:100%;margin:6px 0"><div style="display:flex;flex-wrap:wrap;gap:6px">${chip('all','Toutes',L.length)}${chip('todo','À compléter',L.length-nOk)}${chip('ok','Complètes',nOk)}<button onclick="GM.z=!GM.z;render()" style="padding:7px 10px;font-size:.82rem;margin-left:auto">${GM.z?'Z-A':'A-Z'} ⇅</button></div>${dups.length?`<div class="bn" style="margin-top:8px"><b>Doublons possibles (${dups.length})</b>${dups.slice(0,5).map(([a,b])=>`<div style="display:flex;gap:8px;align-items:center;margin-top:6px"><span style="flex:1;min-width:0;font-size:.82rem">${gmEsc(a.name)} et ${gmEsc(b.name)}</span><button style="${B}" onclick="gmPick('${a.id}',false,'${b.id}')">Vérifier</button></div>`).join('')}</div>`:''}${list.map(card).join('')||'<p class="mu">Aucune équipe.</p>'}`};
+function gmFilter(){const q=nkey(GM.q);document.querySelectorAll('.gmc').forEach(e=>e.style.display=e.dataset.s.includes(q)?'flex':'none')}
+/* ----- fusion ----- */
+function gmClose(){const e=document.getElementById('gmo');if(e)e.remove()}
+function gmPick(ref,isName,pre){gmClose();const s=isName?null:C.teams[ref],n=s?s.name:ref,near=gmNear(n,s&&s.id),ids=new Set(near.map(t=>t.id));
+ const others=[...near,...gmTeams().filter(t=>!ids.has(t.id)&&t.id!=(s&&s.id)).sort((a,b)=>a.name.localeCompare(b.name,'fr'))];
+ if(!others.length)return toast('Aucune autre équipe');
+ const d=document.createElement('div');d.id='gmo';d.style.cssText='position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,20,15,.55)';
+ d.innerHTML=`<div class="c" style="width:100%;max-width:380px;margin:0"><b>Fusionner un doublon</b><p class="mu">« ${gmEsc(n)} » est la même équipe que :</p><select id="gmt" style="width:100%">${others.map(t=>`<option value="${t.id}" ${t.id==pre?'selected':''}>${gmEsc(t.name)}${ids.has(t.id)?' (ressemblant)':''}</option>`).join('')}</select><p class="mu" style="font-size:.8rem">Le nom choisi est gardé. ${gmCount(n)} match(s) concerné(s).</p><div class="h"><button onclick="gmClose()">Annuler</button><button class="p" onclick="gmConfirm('${gmArg(ref)}',${!!isName})">Fusionner</button></div>${pre?`<button style="margin-top:8px;width:100%" onclick="gmPick('${pre}',false,'${gmArg(ref)}')">Inverser : garder « ${gmEsc(n)} »</button>`:''}</div>`;
+ document.body.appendChild(d)}
+function gmConfirm(ref,isName){const id=document.getElementById('gmt').value,t=C.teams[id],n=isName?ref:C.teams[ref].name;gmClose();
+ askL('Fusionner « '+gmEsc(n)+' » dans « '+gmEsc(t.name)+' » ?','Fusionner',()=>gmMerge(ref,isName,id))}
+async function gmMerge(ref,isName,tid){if(lvl()<2)return toast('Droit non accordé');M=null;
+ const s=isName?null:C.teams[ref],t=C.teams[tid];if(!t||(!isName&&!s))return;
+ const names=s?[s.name,s.short,...(s.alias||[])].filter(Boolean):[ref];
+ const oth=gmTeams().filter(o=>o.id!=tid&&o.id!=(s&&s.id)),keys=names.map(nkey).filter(k=>!oth.some(o=>nkey(o.name)==k||nkey(o.short||'')==k));
+ const hit=v=>!!v&&keys.includes(nkey(v)),swap=o=>{const n={...o},old={};if(hit(o.opp)&&!isNoM(o)){old.opp=o.opp;n.opp=t.name}if(hit(o.hs)){old.hs=o.hs;n.hs=t.name}if(Array.isArray(o.tm)&&o.tm.some(hit)){old.tm=o.tm;n.tm=[...new Set(o.tm.map(v=>hit(v)?t.name:v))]}return Object.keys(old).length?[n,old]:null};
+ const ch=[],_r=render;render=()=>{};
+ try{const n={...t,alias:[...new Set([...(t.alias||[]),...names.filter(x=>nkey(x)!=nkey(t.name))])]};
+  if(s)['short','addr','gps','rdv','hm','note','logo'].forEach(f=>{if(!n[f]&&s[f])n[f]=s[f]});
+  for(const[mid,m]of Object.entries(C.matches)){const r=swap(m);if(r){ch.push({id:mid,old:r[1]});await put('matches',mid,r[0])}}
+  for(const[k,x]of Object.entries(C.trash||{})){let c=null;for(const f of['item','m','data','match'])if(x&&x[f]&&typeof x[f]=='object'){const r=swap(x[f]);if(r)c={...(c||x),[f]:r[0]}}if(c)await put('trash',k,c)}
+  n.fus=[...(t.fus||[]),{team:s?{...s}:null,names,ch}];
+  if(JSON.stringify(n).length>900000)n.fus.forEach(f=>{if(f.team)delete f.team.logo});
+  await put('teams',tid,n);if(s)await del('teams',s.id)}finally{render=_r}
+ accLog('a fusionné '+names[0]+' dans '+t.name);render();toast('Fusion faite : '+ch.length+' match(s) mis à jour')}
+function gmUndoAsk(id){const f=C.teams[id].fus.slice(-1)[0];askL('Annuler la fusion de « '+gmEsc(f.names[0])+' » ?','Annuler la fusion',()=>gmUndo(id))}
+async function gmUndo(id){if(lvl()<2)return toast('Droit non accordé');M=null;const t=C.teams[id],fus=[...t.fus],f=fus.pop(),_r=render;render=()=>{};
+ try{await put('teams',id,{...t,fus,alias:(t.alias||[]).filter(a=>!f.names.some(x=>nkey(x)==nkey(a)))});
+  if(f.team)await put('teams',f.team.id,f.team);
+  for(const c of f.ch)if(C.matches[c.id])await put('matches',c.id,{...C.matches[c.id],...c.old})}finally{render=_r}
+ accLog('a annulé une fusion d’équipes');render();toast('Fusion annulée')}
+/* ----- import : vérification des noms ----- */
+const xiOpps=()=>[...new Set(XI.items.filter(it=>it.st!='skip'&&it.opp&&it.opp!=XU&&!['o','e','t','h'].includes(it.typ)).map(it=>it.opp))];
+function xiName(old,v){v=String(v||'').trim();if(!v||v==old)return;XI.items.forEach(it=>{if(it.opp==old){it.opp=v;(it.was=it.was||[]).push(old)}});render()}
+function xiCheck(){const L=xiOpps();if(!L.length)return'';const nw=L.filter(n=>!gmFind(n)).length;
+ const all=gmTeams().sort((a,b)=>a.name.localeCompare(b.name,'fr'));
+ return `<details class="c" ${XI.chk!==false?'open':''} ontoggle="XI.chk=this.open"><summary><b>Vérifier les équipes</b> <span class="mu">${L.length-nw} connue(s), ${nw} nouvelle(s)</span></summary>${L.map(n=>{const t=gmFind(n),near=t?[]:gmNear(n).slice(0,2);
+  return `<div style="border-top:1px solid var(--bd);padding:8px 0;margin-top:6px"><b>${gmEsc(n)}</b> <span style="font-size:.74rem;font-weight:700;color:${t?'var(--acd)':'var(--or)'}">${t?'✓ Déjà présente'+(nkey(t.name)!=nkey(n)?' : '+gmEsc(t.name):''):'Nouvelle'}</span>${near.map(o=>`<button style="display:block;margin-top:5px;font-size:.8rem" onclick="xiName('${gmArg(n)}','${gmArg(o.name)}')">C’est « ${gmEsc(o.name)} »</button>`).join('')}<div style="display:flex;gap:6px;margin-top:5px"><input aria-label="Nom de l’équipe" value="${gmEsc(n)}" onchange="xiName('${gmArg(n)}',this.value)" style="flex:1;min-width:0"><select aria-label="Choisir une équipe" onchange="xiName('${gmArg(n)}',this.value)" style="width:96px"><option value="">Choisir</option>${all.map(o=>`<option value="${gmEsc(o.name)}">${gmEsc(o.name)}</option>`).join('')}</select></div></div>`}).join('')}</details>`}
+{const p0=xiPage;xiPage=function(){let h=p0.apply(this,arguments);const add=XI.items.length?xiCheck():XI.rep?'<button class="p" style="width:100%;margin:8px 0" onclick="T=\'gm\';render()">Vérifier les doublons d’équipes</button>':'';
+ if(!add)return h;return h.includes('</h2>')?h.replace('</h2>',()=>'</h2>'+add):add+h}}
+{const e0=xiEx;xiEx=function(it){return e0(it)||(it.date&&it.opp&&it.opp!=XU?Object.values(C.matches).find(m=>m.date==it.date&&!isNoM(m)&&nkey(gmCanon(m.opp||''))==nkey(gmCanon(it.opp))):null)||null}}
+{const r0=xiRun;xiRun=async function(){const fix=[];XI.items.forEach(it=>{if(it.opp&&it.opp!=XU){it.opp=gmCanon(it.opp);(it.was||[]).forEach(w=>fix.push([w,it.opp]))}});
+ await r0.apply(this,arguments);
+ /* le nom corrigé est mémorisé pour les prochains fichiers */
+ for(const[w,n]of fix){const t=gmFind(n);if(t&&!gmFind(w))await put('teams',t.id,{...t,alias:[...(t.alias||[]),w]})}}}
+VERS.unshift(['16.3','Équipes adverses : nouvelle page, doublons et fusion',['Nouvelle page avec recherche, filtres, tri et cartes.','« Doublon » fusionne une équipe avec la bonne et met à jour les matchs ; la fusion peut être annulée.','L’import indique si chaque équipe existe déjà, permet de corriger son nom et le mémorise.']]);
+render();
+</script>
 </body>
 </html>
