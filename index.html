@@ -3925,5 +3925,141 @@ document.head.insertAdjacentHTML('beforeend','<style>.t168 th,.t168 td{padding:6
 VERS.unshift(['16.8','Stats sans points, camembert et ratios',['Points, tendance et tuile cagnotte retirés.','Camembert avec pourcentages, « Différence de buts ».','Joueurs : meilleur buteur, meilleur passeur et ratios par match.']]);
 render();
 </script>
+<script>
+/* ===== v16.9 : assiduité, tuiles détaillées, onglet Challenges & Fun ===== */
+function att169(){const S=ML().filter(m=>played(m)&&Object.keys(m.st||{}).length),R=rank(S);
+ const L=P().filter(p=>!p.anc).map(p=>{const x=R.find(r=>r.n==p.name)||{m:0,b:0,d:0,v:0};return{...x,n:p.name,pc:pc168(x.m,S.length)}}).sort((a,b)=>b.m-a.m||a.n.localeCompare(b.n,'fr'));
+ return{L,j:S.length,avg:S.length?L.reduce((s,x)=>s+x.m,0)/S.length:0,taux:L.length?Math.round(L.reduce((s,x)=>s+x.pc,0)/L.length):0}}
+const ring169=p=>`<span aria-hidden="true" style="flex:none;width:26px;height:26px;border-radius:50%;background:radial-gradient(var(--card) 55%,transparent 57%),conic-gradient(var(--ac) ${p}%,var(--bd) 0)"></span>`;
+function attCard169(){const A=att169();return card161('⏱️ Assiduité et présence',A.j?`<div class="mu" style="font-size:.75rem">Taux moyen : ${A.taux} % (${dec168(A.avg)} joueurs par match)</div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px">${A.L.slice(0,3).map(x=>`<div style="display:flex;gap:5px;align-items:center;font-size:.75rem;min-width:0">${ring169(x.pc)}<span style="min-width:0;overflow-wrap:anywhere"><b>${esc(x.n)}</b> ${x.pc} %<br><span class="mu">${x.m}/${A.j}</span></span></div>`).join('')}</div>`:'<div class="mu" style="font-size:.8rem">Aucune donnée</div>',1,'data-full="att"')}
+/* fenêtre « tout le monde » */
+function full169(k){const A=att169(),row=(t,f,val)=>box161(`<b>${t}</b>${[...A.L].sort((a,b)=>val(b)-val(a)).map(x=>`<div style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:.85rem">${k=='att'?ring169(x.pc):''}<span style="flex:1;min-width:0">${esc(x.n)}</span><b>${f(x)}</b></div>`).join('')}`);
+ const per=x=>x.m?x.b/x.m:0;
+ ({att:()=>row('Assiduité et présence',x=>x.pc+' % ('+x.m+'/'+A.j+')',x=>x.m),b:()=>row('Buteurs',x=>x.b,x=>x.b),d:()=>row('Passeurs',x=>x.d,x=>x.d),v:()=>row('Hommes du match',x=>x.v+' ⭐',x=>x.v),bd:()=>row('Buts + passes',x=>x.b+x.d,x=>x.b+x.d),bm:()=>row('Buts par match',x=>dec168(per(x)),per),adv:()=>det162()})[k]()}
+/* Challenges & Fun */
+const funKey=()=>'fun_'+SEA;
+function funEdit169(k,t){box161(`<b>${t}</b><textarea id="f169" rows="5" style="width:100%;margin-top:8px" aria-label="${t}" placeholder="Une ligne par élément">${esc((C.config[funKey()]||{})[k]||'')}</textarea><button class="p" style="width:100%;margin-top:8px" onclick="funSave169('${k}')">Enregistrer</button>`)}
+function funSave169(k){if(!can('stats'))return;const v=document.getElementById('f169').value.trim();document.getElementById('box161').remove();put('config',funKey(),{...(C.config[funKey()]||{}),id:funKey(),[k]:v})}
+function fun169(){const f=C.config[funKey()]||{},fp=C.config[fpKey()]||{},A=att169(),ed=can('stats');
+ const btn=(k,t)=>ed?`<button style="font-size:.72rem;padding:4px 10px;margin-top:6px" onclick="funEdit169('${k}','${t}')">Modifier</button>`:'';
+ const lines=k=>f[k]?f[k].split('\n').map(l=>`<div style="margin-top:5px;font-size:.8rem;overflow-wrap:anywhere">• ${esc(l)}</div>`).join(''):'<div class="mu" style="font-size:.8rem;margin-top:5px">Rien pour le moment</div>';
+ const now=new Date().toLocaleDateString('sv-SE'),next=Object.values(C.matches).filter(m=>m.date>=now&&!played(m)&&m.status!='ann'&&!solo(m)&&!isNoM(m)).sort((a,b)=>a.date.localeCompare(b.date))[0];
+ const g=A.L.filter(x=>x.b).sort((a,b)=>b.b-a.b),[x,y]=g;
+ const boss=opps(ML().filter(played)).filter(o=>o.D>o.V).sort((a,b)=>(b.D-b.V)-(a.D-a.V))[0];
+ return `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">`
+ +card161('🏆 Le défi du moment',`<div style="margin-top:5px;font-weight:700;overflow-wrap:anywhere">${esc(f.defi||'Opération zéro but encaissé !')}</div>${next?`<div class="mu" style="font-size:.8rem">Prochain match : ${esc(next.opp||'à définir')}</div>`:''}${btn('defi','Défi du moment')}`,1,'data-x')
+ +card161('👑 Châssis d’or',A.j?rows161(A.L.slice(0,3).map(p=>[p.n,p.m+'/'+A.j]),'',3):'<div class="mu" style="font-size:.8rem">Aucune donnée</div>',0,'data-full="att"')
+ +card161('🎯 Duel des goleadors',y?`<div style="display:flex;justify-content:space-between;gap:6px;font-size:.8rem;margin-top:8px"><b>${esc(x.n)}</b><b style="text-align:right">${esc(y.n)}</b></div><div style="display:flex;gap:3px;height:7px;margin:5px 0"><i style="flex:${x.b};background:#2f6fd6;border-radius:5px"></i><i style="flex:${y.b};background:var(--ac);border-radius:5px"></i></div><div style="display:flex;justify-content:space-between;font-size:.75rem"><span>${x.b} buts</span><span>${y.b} buts</span></div>`:'<div class="mu" style="font-size:.8rem">Il faut deux buteurs</div>',0,'data-full="b"')
+ +card161('🦶 Pied carré et insolites',lines('insol')+btn('insol','Pied carré et insolites'))
+ +card161('⏱️ Amendes et chrono',lines('amendes')+btn('amendes','Amendes et chrono')+`<div class="mu" style="font-size:.75rem;margin-top:6px">${fp.red||0} carton rouge · ${fp.late||0} retard<br>Buvette : ${esc(fp.resp||'à désigner')}</div>${ed?'<button style="font-size:.72rem;padding:4px 10px;margin-top:4px" onclick="fpEdit161()">Fair-play</button>':''}`)
+ +card161('🍻 MVP 3e mi-temps',lines('mvp')+btn('mvp','MVP 3e mi-temps'))
+ +card161('⚔️ Notre bête noire',boss?`<b style="display:block;margin-top:5px">${esc(boss.n)}</b><div class="mu" style="font-size:.8rem">${boss.V} victoire(s), ${boss.D} défaite(s)<br>Défi : gagner le prochain match !</div>`:'<div class="mu" style="font-size:.8rem">Personne ne nous domine</div>',0,'data-full="adv"')+'</div>'}
+{const s0=stats161;stats161=function(){let h=s0();h=h.replace(/(<div class="mseg" role="tablist"[\s\S]*?)<\/div>/,(z,a)=>a+`<button role="tab" aria-selected="${STAB=='f'}" class="${STAB=='f'?'on':''}" onclick="STAB='f';render();scrollTo(0,0)">Challenges & Fun</button></div>`);
+ const cut=()=>h.slice(0,h.indexOf('</select>')+9);
+ if(STAB=='f')return cut()+fun169();
+ if(STAB=='j')return h+'<div style="margin-top:8px">'+attCard169()+'</div>';
+ if(STAB=='g'){const i=h.indexOf(card161('X','').slice(0,20),h.indexOf('</select>')),j=h.indexOf('📅 Présence aux matchs');
+  /* l’ancienne tuile de présence est remplacée par la nouvelle */
+  const a=h.lastIndexOf('<div class="c"',j),b=h.indexOf('<div class="c"',j);if(j>0&&a>=0&&b>0)h=h.slice(0,a)+attCard169()+h.slice(b)}
+ return h}}
+const KEY169=[['buteur','b'],['passeur','d'],['Hommes du match','v'],['Buts + passes','bd'],['Buts par match','bm'],['Bilan par adversaire','adv'],['Buts marqués et','adv'],['disputés','adv'],['Domicile','adv'],['Séries','adv']];
+{const r0=render;render=function(){const r=r0.apply(this,arguments);if(T=='st')document.querySelectorAll('.c').forEach(e=>{const t=(e.querySelector('b')||{}).textContent||'',k=e.dataset.full||(KEY169.find(z=>t.includes(z[0]))||[])[1];if(!k)return;
+ e.style.cursor='pointer';e.tabIndex=0;e.onclick=v=>{if(!v.target.closest('button,a'))full169(k)};e.onkeydown=v=>{if(v.key=='Enter'&&v.target==e)full169(k)}});return r}}
+VERS.unshift(['16.9','Stats : assiduité, détails et Challenges & Fun',['Tuile « Assiduité et présence » dans la vue d’ensemble et les joueurs.','Toucher une tuile affiche le classement complet.','Nouvel onglet « Challenges & Fun ».']]);
+render();
+</script>
+<script>
+/* ===== v17.0 : menu des statistiques, badges et choix des tuiles dans Admin (config/badges) ===== */
+STAB='';
+const bdg=()=>C.config.badges||{id:'badges',off:{},w:[]};
+const AUTO170=[['assidu','🎲','Le plus assidu','matchs joués'],['serie','🔥','Série de victoires','victoires d’affilée'],['record','🎯','Meilleur match','buts dans un match'],['renard','⚡','Toujours buteur','matchs d’affilée avec un but'],['chance','🍀','Porte-bonheur','% de victoires (3 matchs min.)']];
+const MAN170=[['douche','🚿','Le plus long sous la douche'],['dernier','🚪','Le dernier à partir'],['cuisto','👨‍🍳','Chef cuisto'],['mvp3','🍻','MVP de la 3e mi-temps'],['pied','🦶','Pied carré'],['ambiance','🎤','L’ambianceur'],['oubli','🎒','La tête en l’air'],['gateau','🍰','Le roi du gâteau'],['taxi','🚗','Le taxi de l’équipe'],['retard','🐢','Toujours en retard']];
+const EXTRA170=[['defi','🏆','Le défi du moment'],['duel','⚔️','Duel des goleadors'],['boss','😈','Notre bête noire']];
+function auto170(k){const M2=ML().filter(m=>played(m)&&Object.keys(m.st||{}).length);
+ return P().filter(p=>!p.anc).map(p=>{let n=0,max=0,w=0,c=0;M2.forEach(m=>{const s=m.st[p.id];if(!s||!(s.pl||s.b||s.d||s.v||s.c))return;c++;if(res(m)=='V')w++;
+   if(k=='assidu')max=c;if(k=='record')max=Math.max(max,s.b||0);if(k=='serie'||k=='renard'){n=(k=='serie'?res(m)=='V':s.b>0)?n+1:0;max=Math.max(max,n)}});
+  if(k=='chance')max=c>=3?pc168(w,c):0;return{id:p.id,n:p.name,v:max}}).sort((a,b)=>b.v-a.v)}
+const man170=k=>{const W=bdg().w.filter(x=>x.k==k&&inS(x.d));return P().map(p=>({id:p.id,n:p.name,anc:p.anc,v:W.filter(x=>x.p==p.id).length})).filter(x=>!x.anc||x.v).sort((a,b)=>b.v-a.v)};
+function tile170(icon,t,name,det,click){return `<div role="button" tabindex="0" onclick="${click}" onkeydown="if(event.key=='Enter'){${click}}" style="background:var(--card);border-radius:14px;box-shadow:var(--sh);padding:11px;display:flex;gap:8px;cursor:pointer;min-width:0"><span aria-hidden="true" style="font-size:1.6rem">${icon}</span><div style="min-width:0;overflow-wrap:anywhere"><div class="mu" style="font-size:.72rem">${t}</div><b>${name}</b><div class="mu" style="font-size:.72rem">${det}</div></div></div>`}
+function open170(k){const a=AUTO170.find(x=>x[0]==k),m=MAN170.find(x=>x[0]==k),L=a?auto170(k):man170(k),ed=m&&can('stats');
+ box161(`<b>${(a||m)[1]} ${(a||m)[2]}</b><div class="mu" style="font-size:.75rem">${a?a[3]:'Nombre de badges gagnés'}</div>${ed?`<div style="display:flex;gap:6px;margin-top:8px"><select id="s170" aria-label="Joueur" style="flex:1;min-width:0">${P().filter(p=>!p.anc).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select><button class="p" onclick="give170('${k}')">Attribuer</button></div>`:''}${L.map(x=>`<div style="display:flex;gap:8px;margin-top:8px;font-size:.85rem"><span style="flex:1;min-width:0">${esc(x.n)}</span><b>${m&&x.v?m[1]+' × ':''}${x.v}</b></div>`).join('')}${ed&&bdg().w.some(x=>x.k==k)?`<button style="margin-top:10px;width:100%" onclick="undo170('${k}')">Retirer le dernier badge</button>`:''}`)}
+function save170(d){const o=document.getElementById('box161');if(o)o.remove();put('config','badges',{...bdg(),...d,id:'badges'})}
+function give170(k){if(!can('stats'))return;const p=document.getElementById('s170').value;save170({w:[...bdg().w,{k,p,d:new Date().toLocaleDateString('sv-SE')}]});toast('Badge attribué')}
+function undo170(k){if(!can('stats'))return;const w=[...bdg().w],i=w.map(x=>x.k).lastIndexOf(k);if(i>=0)w.splice(i,1);save170({w})}
+const top170=L=>L[0]&&L[0].v?[esc(L[0].n),L.filter(x=>x.v==L[0].v).length-1]:['Personne',0];
+function fun170(){const off=bdg().off||{},box=document.createElement('div');box.innerHTML=fun169();
+ const old=t=>{const e=[...box.querySelectorAll('.c')].find(c=>c.querySelector('b').textContent.includes(t));return e?e.outerHTML:''};
+ const extra=EXTRA170.filter(x=>!off[x[0]]).map(x=>`<div style="grid-column:1/-1;display:grid">${old({defi:'défi',duel:'Duel',boss:'bête noire'}[x[0]])}</div>`).join('');
+ const tiles=[...AUTO170,...MAN170].filter(x=>!off[x[0]]).map(([k,i,t,u])=>{const L=u?auto170(k):man170(k),[n,ex]=top170(L);return tile170(i,t,n,(L[0]&&L[0].v?(u?L[0].v+' '+u:L[0].v+' badge'+(L[0].v>1?'s':'')):u?'Pas encore de données':'Aucun badge')+(ex?' · '+ex+' ex æquo':''),`open170('${k}')`)}).join('');
+ return `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${extra}${tiles}</div>`}
+function mine170(){const p=C.players[ME];if(!p)return card161('Mes statistiques','<div class="mu">Connectez-vous avec le bouton 👤 en haut.</div>');
+ const A=att169(),x=A.L.find(r=>r.n==p.name)||{m:0,b:0,d:0,v:0,pc:0};
+ const got=[...MAN170.map(([k,i,t])=>{const v=(man170(k).find(r=>r.id==ME)||{}).v;return v?i+' '+t+' × '+v:''}),...AUTO170.map(([k,i,t])=>{const L=auto170(k);return L[0]&&L[0].v&&L.some(r=>r.id==ME&&r.v==L[0].v)?i+' '+t:''})].filter(Boolean);
+ return `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${[['Matchs',x.m],['Buts',x.b],['Passes',x.d],['Présence',x.pc+' %'],['Buts par match',x.m?dec168(x.b/x.m):'–'],['Homme du match',x.v||0]].map(([l,v])=>card161(v,`<div class="mu" style="font-size:.7rem">${l}</div>`)).join('')}${card161('Mes badges',got.map(g=>`<div style="margin-top:6px;font-size:.85rem">${esc(g)}</div>`).join('')||'<div class="mu" style="font-size:.8rem">Aucun badge pour le moment</div>',1)}</div>`}
+const MENU170=[['me','👤','#1f9d63','Mes statistiques'],['g','📊','#2476b8','Statistiques équipe'],['j','📈','#e8a800','Statistiques joueurs'],['p','✅','#b0246a','Bilan des présences'],['a','🛡️','#5b4bb5','Adversaires'],['f','🏅','#e8643c','Challenges & Fun']];
+function go170(k){STAB=k;render();scrollTo(0,0)}
+{const s0=stats161;stats161=function(){if(!STAB)return `<h2>Statistiques</h2><div class="mu" style="margin-bottom:8px">Catégories</div>${MENU170.map(([k,i,c,l])=>`<button onclick="go170('${k}')" style="display:flex;width:100%;align-items:center;gap:14px;text-align:left;padding:13px;margin:8px 0;border-radius:14px"><span aria-hidden="true" style="width:42px;height:42px;border-radius:10px;background:${c};display:flex;align-items:center;justify-content:center;font-size:1.3rem">${i}</span><span style="flex:1">${l}</span><span class="mu">›</span></button>`).join('')}`;
+ const k=STAB,m=MENU170.find(x=>x[0]==k);let h=s0();const sel=(h.match(/<select aria-label="Saison"[\s\S]*?<\/select>/)||[''])[0],head=`<button onclick="go170('')">← Statistiques</button><h2>${m[3]}</h2>`;
+ if(k=='me')return head+sel+mine170();
+ if(k=='f')return head+sel+fun170();
+ if(k=='p'){const A=att169();return head+sel+card161('Taux moyen : '+A.taux+' %',A.L.map(x=>`<div style="display:flex;gap:8px;align-items:center;margin-top:9px;font-size:.85rem">${ring169(x.pc)}<span style="flex:1;min-width:0">${esc(x.n)}</span><b>${x.pc} % (${x.m}/${A.j})</b></div>`).join(''))}
+ return head+h.replace(/<div class="mseg" role="tablist"[\s\S]*?<\/div>/,'')}}
+/* Admin : choix des tuiles */
+function admin170(){const off=bdg().off||{};return `<button onclick="T='adm';render()">← Admin</button><h2>Challenges & Fun</h2><div class="mu">Cochez les tuiles à afficher.</div>${[...EXTRA170,...AUTO170,...MAN170].map(([k,i,t])=>`<label class="c" style="display:flex;gap:10px;align-items:center;margin:6px 0;padding:11px"><input type="checkbox" ${off[k]?'':'checked'} onchange="flip170('${k}',this.checked)" style="width:20px;height:20px;flex:none">${i} ${t}</label>`).join('')}`}
+function flip170(k,on){if(lvl()<2)return toast('Droit non accordé');save170({off:{...bdg().off,[k]:!on}})}
+{const v0=view;view=function(){if(T=='funadm'&&lvl()>=2)return admin170();const h=v0.apply(this,arguments);return T=='adm'&&lvl()>=2&&!(typeof gated=='function'&&gated())?h+`<button onclick="T='funadm';render();scrollTo(0,0)" style="display:block;width:100%;text-align:left;padding:14px;margin:8px 0">🏅 Challenges & Fun : choisir les tuiles ›</button>`:h}}
+{let last='';const r0=render;render=function(){if(T=='st'&&last!='st')STAB='';last=T;return r0.apply(this,arguments)}}
+VERS.unshift(['17.0','Menu des statistiques et badges',['Stats présentées par catégories, avec « Mes statistiques » et le bilan des présences.','Challenges & Fun : tuiles à badges, choisies dans Admin.','« Amendes et chrono » retiré.']]);
+render();
+</script>
+<script>
+/* ===== v17.1 : icônes au trait dans le menu des statistiques ===== */
+{const P171={me:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/>',
+ g:'<path d="M5 20v-8M12 20V4M19 20v-11" stroke-width="3.2"/>',
+ j:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.8 3.2-5.6 6.5-5.6s5.900 1.8 6.500 5.6"/><path d="M15.500 5a3.200 3.200 0 0 1 0 6.200M17.500 14.800c2.300.6 3.700 2.400 4 5.200"/>',
+ p:'<rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M8 3v4M16 3v4M3.500 10h17M8.500 15l2.500 2.500 4.500-4.500"/>',
+ a:'<path d="M12 3l8 3v6c0 4.500-3.200 7.800-8 9-4.800-1.200-8-4.500-8-9V6z"/>',
+ f:'<circle cx="12" cy="9" r="5.500"/><path d="M8.500 13.500L7 21l5-2.800 5 2.800-1.500-7.500"/>'};
+ MENU170.forEach(m=>m[1]=`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round">${P171[m[0]]}</svg>`)}
+VERS.unshift(['17.1','Statistiques : nouvelles icônes',['Icônes au trait, comme la barre du bas, sur les mêmes fonds colorés.']]);
+render();
+</script>
+<script>
+/* ===== v17.2 : synthèse et tuiles de couleur (mes stats, équipe, joueurs, adversaires) ===== */
+const COL172={r:'#e0522d,#b7341c',g:'#1f9d63,#13734a',b:'#2f74c0,#1f5292',v:'#6a55c8,#48379b',o:'#c98a06,#96630a',p:'#c73a73,#98245a',t:'#14898f,#0d6369'};
+function tl172(c,i,t,big,det,click){return `<div ${click?`role="button" tabindex="0" onclick="${click}" onkeydown="if(event.key=='Enter'){${click}}" `:''}style="background:linear-gradient(150deg,${COL172[c]});color:#fff;border-radius:14px;padding:12px;min-width:0;overflow-wrap:anywhere;${click?'cursor:pointer':''}"><div aria-hidden="true" style="font-size:1.6rem">${i}</div><div style="font-weight:700;font-size:.82rem;margin-top:6px">${t}</div><div style="font-weight:800;font-size:1.1rem">${big}</div><div style="font-size:.74rem">${det}</div></div>`}
+const gr172=l=>`<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px">${l.join('')}</div>`;
+const pl172=(n,w)=>n+' '+w+(n>1?'s':'');
+function syn172(items,text,extra=''){return `<div class="c" style="margin:0;padding:12px">${extra}<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));text-align:center">${items.map(([v,l])=>`<div><b style="font-size:1.15rem">${v}</b><div class="mu" style="font-size:.66rem">${l}</div></div>`).join('')}</div><div style="font-size:.8rem;margin-top:8px">${text}</div></div>`}
+const vnd172=a=>a.V+'V '+a.N+'N '+a.D+'D';
+function adv172(){const L=ML().filter(played),a=agg(L),O=adv162().sort((x,y)=>y.l.length-x.l.length);if(!O.length)return card161('Adversaires','<div class="mu">Aucun match joué.</div>');
+ return syn172([[O.length,'Équipes'],[a.j,'Matchs'],[pc168(a.V,a.j)+' %','Victoires'],[sg(a.gd),'Diff. de buts']],`Bilan ${vnd172(a)}, ${a.bp} buts marqués et ${a.bc} encaissés. Adversaire le plus rencontré : <b>${esc(O[0].n)}</b>.`)
+ +gr172(O.map(o=>{const x=agg(o.l);return tl172(x.V>x.D?'g':x.D>x.V?'r':'o','🛡️',esc(o.n),vnd172(x),`${pl172(x.j,'match')} · buts ${x.bp}-${x.bc}`,`team172('${gmArg(o.n)}')`)}))}
+function team172(n){const o=adv162().find(x=>x.n==n);if(!o)return;const x=agg(o.l);
+ box161(`<b>${esc(n)}</b><div style="font-size:.82rem;margin-top:6px">${pl172(x.j,'match')} : ${vnd172(x)} (${pc168(x.V,x.j)} % de victoires). Moyenne : ${dec168(x.bp/x.j)} but(s) marqué(s), ${dec168(x.bc/x.j)} encaissé(s).</div>${[...o.l].reverse().map(m=>`<button style="display:flex;width:100%;gap:8px;margin-top:6px;text-align:left;font-size:.82rem" onclick="document.getElementById('box161').remove();gmGo('${gmArg(m.id)}')"><span style="flex:1">${new Date(m.date+'T12:00').toLocaleDateString('fr-FR')} · ${m.loc=='e'?'Ext.':'Dom.'}</span><b>${m.us} - ${m.them}</b></button>`).join('')}`)}
+function team_g172(){const L=ML().filter(played),a=agg(L);if(!a.j)return card161('Statistiques équipe','<div class="mu">Aucun match joué.</div>');
+ const last=res(L[L.length-1]);let s=0;for(let i=L.length-1;i>=0&&res(L[i])==last;i--)s++;
+ const win=L.filter(m=>res(m)=='V').sort((x,y)=>(y.us-y.them)-(x.us-x.them))[0],side=e=>agg(L.filter(m=>(m.loc=='e')==e)),h=side(false),x=side(true),word={V:'victoire',N:'nul',D:'défaite'}[last];
+ return syn172([[a.j,'Matchs'],[a.V,'Victoires'],[a.N,'Nuls'],[a.D,'Défaites']],`${pc168(a.V,a.j)} % de victoires, différence de buts ${sg(a.gd)}. En ce moment : ${pl172(s,word)} de suite.`,`<div style="display:flex;justify-content:center;margin-bottom:8px">${pie168(a)}</div>`)
+ +gr172([tl172('g','⚽','Attaque',a.bp+' buts',dec168(a.bp/a.j)+' par match'),tl172('r','🧤','Défense',a.bc+' encaissés',dec168(a.bc/a.j)+' par match'),
+  tl172('v','🏆','Plus large victoire',win?win.us+' - '+win.them:'–',win?'contre '+esc(win.opp):'Pas encore'),tl172('o','🔒','Sans but encaissé',pl172(L.filter(m=>+m.them==0).length,'match'),'sur '+a.j),
+  tl172('b','🏠','Domicile',vnd172(h),`buts ${h.bp}-${h.bc}`),tl172('t','🚌','Extérieur',vnd172(x),`buts ${x.bp}-${x.bc}`)])}
+function players_j172(){const A=att169(),L=A.L,tot=k=>L.reduce((s,x)=>s+x[k],0),best=f=>[...L].sort((a,b)=>f(b)-f(a))[0];
+ const t=(c,i,l,f,d,k)=>{const x=best(f),ok=x&&f(x)>0;return tl172(c,i,l,ok?esc(x.n):'Personne',ok?d(x):'Pas de données',`full169('${k}')`)},per=x=>x.m?x.b/x.m:0;
+ return syn172([[L.filter(x=>x.m).length,'Joueurs'],[tot('b'),'Buts'],[tot('d'),'Passes'],[A.taux+' %','Présence']],`${dec168(A.avg)} joueurs par match en moyenne sur ${pl172(A.j,'match')}.`)
+ +gr172([t('r','⚽','Meilleur buteur',x=>x.b,x=>pl172(x.b,'but'),'b'),t('b','👟','Meilleur passeur',x=>x.d,x=>pl172(x.d,'passe'),'d'),t('o','⭐','Homme du match',x=>x.v,x=>x.v+' fois','v'),t('v','🤝','Buts + passes',x=>x.b+x.d,x=>x.b+x.d+' au total','bd'),t('g','🎯','Buts par match',per,x=>dec168(per(x)),'bm'),t('t','🎲','Le plus assidu',x=>x.m,x=>x.m+'/'+A.j+' ('+x.pc+' %)','att')])}
+function mine172(){const p=C.players[ME];if(!p)return mine170();const A=att169(),x=A.L.find(r=>r.n==p.name);if(!x||!x.m)return card161('Mes statistiques','<div class="mu">Aucun match joué sur cette saison.</div>');
+ const rk=k=>{const n=1+A.L.filter(r=>r[k]>x[k]).length;return x[k]?n+(n==1?'er':'e')+' de l’équipe':'Pas encore classé'},auto=k=>(auto170(k).find(r=>r.id==ME)||{v:0}).v;
+ const last=ML().filter(m=>played(m)&&m.st&&m.st[ME]&&['pl','b','d','v','c'].some(k=>m.st[ME][k])).slice(-5),sum=k=>last.reduce((s,m)=>s+(m.st[ME][k]||0),0),badges=MAN170.map(([k,i,t])=>{const v=(man170(k).find(r=>r.id==ME)||{}).v;return v?`<div style="margin-top:6px;font-size:.85rem">${i} ${t} × ${v}</div>`:''}).join('');
+ return `<b style="display:block;margin:4px 0 8px">${esc(p.name)}</b>`+syn172([[x.m,'Matchs'],[x.b,'Buts'],[x.d,'Passes'],[x.pc+' %','Présence']],`Sur les ${last.length} derniers matchs joués : ${pl172(sum('b'),'but')} et ${pl172(sum('d'),'passe')}.`)
+ +gr172([tl172('r','🔥','Meilleure série',pl172(auto('renard'),'match'),'d’affilée avec un but'),tl172('g','🎯','Canonnier',pl172(x.b,'but'),rk('b')),tl172('b','👟','Passeur',pl172(x.d,'passe'),rk('d')),tl172('v','🎲','Assiduité',x.m+'/'+A.j,rk('m')),tl172('o','⭐','Homme du match',(x.v||0)+' fois',rk('v')),tl172('t','🍀','Porte-bonheur',auto('chance')+' %','de victoires avec toi (dès 3 matchs)'),tl172('p','⚡','Buts par match',dec168(x.b/x.m),'en moyenne'),tl172('v','💥','Meilleur match',pl172(auto('record'),'but'),'dans un match')])
+ +(badges?`<div style="margin-top:8px">${card161('Mes badges',badges)}</div>`:'')}
+{const s0=stats161;stats161=function(){const h=s0();if(!['me','g','j','a'].includes(STAB))return h;
+ const head=h.slice(0,h.indexOf('</select>')+9),box=document.createElement('div');box.innerHTML=h;
+ const old=t=>{const e=[...box.querySelectorAll('.c')].find(c=>(c.querySelector('b')||{}).textContent?.includes(t));return e?`<div style="margin-top:8px">${e.outerHTML}</div>`:''};
+ return head+(STAB=='a'?adv172():STAB=='g'?team_g172()+old('Météo'):STAB=='j'?players_j172()+old('Ratios par joueur'):mine172())}}
+VERS.unshift(['17.2','Statistiques en tuiles avec synthèse',['Mes statistiques, équipe, joueurs et adversaires : une synthèse puis des tuiles de couleur.','Toucher un adversaire affiche son bilan et ses matchs.']]);
+render();
+</script>
 </body>
 </html>
